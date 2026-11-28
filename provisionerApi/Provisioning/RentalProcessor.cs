@@ -1,0 +1,159 @@
+using Microsoft.EntityFrameworkCore;
+using ProvisionerCore.Data;
+using ProvisionerCore.Models;
+using ProvisionerCore.Pelican;
+using System.Text.Json;
+
+namespace ProvisionerApi.Provisioning;
+
+/// <summary>Applies provisioning/lifecycle to a rental against the Pelican panel.</summary>
+public class RentalProcessor(
+    IDbContextFactory<AppDbContext> dbFactory, IPelicanClient pelican, PelicanOptions options,
+    ILogger<RentalProcessor> logger)
+{
+    public async Task ProvisionAsync(int rentalId, CancellationToken ct)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var rental = await db.Rentals
+            .Include(r => r.Template)
+            .Include(r => r.Node)
+            .FirstOrDefaultAsync(r => r.Id == rentalId, ct)
+            ?? throw new InvalidOperationException($"rental {rentalId} not found");
+
+        // Idempotent re-entry: already provisioned -> just reconcile.
+        if (rental.PelicanServerId is not null)
+        {
+            logger.LogInformation("rental {RentalId} already provisioned as pelican server {ServerId}; reconciling",
+                rental.Id, rental.PelicanServerId);
+            rental.Status = RentalStatus.Running;
+            await ReconcileRentalAsync(db, rental, ct);
+            return;
+        }
+
+        var nodeId = rental.Node.PelicanNodeId
+            ?? throw new InvalidOperationException(
+                $"node '{rental.Node.Name}' has no PelicanNodeId; set it in the panel");
+
+        rental.Status = RentalStatus.Provisioning;
+        rental.Error = null;
+        await db.SaveChangesAsync(ct);
+
+        var allocations = await pelican.ListFreeAllocationsAsync(nodeId, ct);
+        var allocation = allocations.FirstOrDefault()
+            ?? throw new InvalidOperationException($"no free allocations on pelican node {nodeId}");
+        logger.LogInformation("rental {RentalId}: picked allocation {AllocationId} ({Ip}:{Port})",
+            rental.Id, allocation.Id, allocation.Ip, allocation.Port);
+
+        var ownerId = options.OwnerUserId ?? 0;
+        if (ownerId == 0 && !pelican.DryRun)
+            throw new InvalidOperationException(
+                "Pelican owner user id is not configured (Pelican:OwnerUserId); create a panel service user and set it in .env");
+
+        var request = BuildCreateRequest(rental, allocation, ownerId);
+        var created = await pelican.CreateServerAsync(request, ct);
+
+        rental.PelicanServerId = created.Id;
+        rental.Address = string.IsNullOrEmpty(created.Address) ? $"{allocation.Ip}:{allocation.Port}" : created.Address;
+        rental.Status = RentalStatus.Running;
+        await db.SaveChangesAsync(ct);
+        logger.LogInformation("rental {RentalId} running at {Address} (pelican {ServerId})",
+            rental.Id, rental.Address, created.Id);
+    }
+
+    public async Task ApplyControlAsync(int rentalId, RentalAction action, CancellationToken ct)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var rental = await db.Rentals.FirstOrDefaultAsync(r => r.Id == rentalId, ct)
+            ?? throw new InvalidOperationException($"rental {rentalId} not found");
+
+        if (rental.PelicanServerId is not { } serverId)
+            throw new InvalidOperationException($"rental {rentalId} has no pelican server to control");
+
+        switch (action)
+        {
+            case RentalAction.Start:
+                await pelican.UnsuspendServerAsync(serverId, ct);
+                rental.Status = RentalStatus.Running;
+                break;
+            case RentalAction.Stop:
+                await pelican.SuspendServerAsync(serverId, ct);
+                rental.Status = RentalStatus.Stopped;
+                break;
+            case RentalAction.Restart:
+                await pelican.SuspendServerAsync(serverId, ct);
+                await pelican.UnsuspendServerAsync(serverId, ct);
+                rental.Status = RentalStatus.Running;
+                break;
+            case RentalAction.Reinstall:
+                await pelican.ReinstallServerAsync(serverId, ct);
+                rental.Status = RentalStatus.Running;
+                break;
+            case RentalAction.Delete:
+                rental.Status = RentalStatus.Deleting;
+                await db.SaveChangesAsync(ct);
+                await pelican.DeleteServerAsync(serverId, ct);
+                rental.Status = RentalStatus.Deleted;
+                rental.Address = null;
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(action), action, null);
+        }
+
+        await db.SaveChangesAsync(ct);
+        logger.LogInformation("rental {RentalId} {Action} -> {Status}", rental.Id, action, rental.Status);
+    }
+
+    public async Task MarkErrorAsync(int rentalId, string error, CancellationToken ct)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        var rental = await db.Rentals.FirstOrDefaultAsync(r => r.Id == rentalId, ct);
+        if (rental is null) return;
+        rental.Status = RentalStatus.Error;
+        rental.Error = error[..Math.Min(error.Length, 1024)];
+        await db.SaveChangesAsync(ct);
+    }
+
+    private async Task ReconcileRentalAsync(AppDbContext db, Rental rental, CancellationToken ct)
+    {
+        if (rental.PelicanServerId is not { } serverId) return;
+        try
+        {
+            var info = await pelican.GetServerAsync(serverId, ct);
+            if (!string.IsNullOrEmpty(info.Address))
+                rental.Address = info.Address;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "rental {RentalId}: reconcile of pelican server {ServerId} failed", rental.Id, serverId);
+        }
+        await db.SaveChangesAsync(ct);
+    }
+
+    private PelicanCreateServerRequest BuildCreateRequest(Rental rental, PelicanAllocation allocation, int ownerId)
+    {
+        var template = rental.Template;
+        var env = string.IsNullOrWhiteSpace(template.EnvVarsJson)
+            ? new Dictionary<string, object?>()
+            : JsonSerializer.Deserialize<Dictionary<string, object?>>(template.EnvVarsJson)
+              ?? new Dictionary<string, object?>();
+
+        return new PelicanCreateServerRequest
+        {
+            Name = $"{template.Name} - {rental.Tenant}",
+            User = ownerId,
+            Egg = template.PelicanEggId,
+            DockerImage = template.DockerImage,
+            Startup = template.Startup,
+            Environment = env,
+            Limits = new LimitsDto
+            {
+                Memory = template.MemoryMB,
+                Disk = template.DiskMB,
+                Cpu = template.CpuPercent,
+            },
+            FeatureLimits = new FeatureLimitsDto(),
+            Allocation = new AllocationDto { Default = allocation.Id },
+            StartOnCompletion = true,
+        };
+    }
+}

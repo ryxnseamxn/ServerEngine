@@ -1,0 +1,38 @@
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faRocket } from "@fortawesome/free-solid-svg-icons";
+
+export function LoginPage() {
+  const params = new URLSearchParams(window.location.search);
+  const authError = params.get("authError");
+  const returnUrl = encodeURIComponent(window.location.pathname);
+
+  return (
+    <div className="flex min-h-screen items-center justify-center px-6">
+      <section className="box w-full max-w-md text-center">
+        <header>
+          <h2 className="text-3xl">Provisioner</h2>
+          <p>Game servers on demand.</p>
+        </header>
+
+        {authError ? (
+          <div className="chip chip-err mx-auto mb-5 max-w-fit">
+            <span className="chip-dot" />
+            Sign-in failed: {authError}
+          </div>
+        ) : null}
+
+        <p className="text-bodytext">
+          Sign in to spin up game servers, watch them provision, and control
+          their lifecycle.
+        </p>
+
+        <footer className="mt-6 flex justify-center gap-4">
+          <a href={`/auth/login?returnUrl=${returnUrl}`} className="btn btn-red btn-large">
+            <FontAwesomeIcon icon={faRocket} />
+            Sign in
+          </a>
+        </footer>
+      </section>
+    </div>
+  );
+}

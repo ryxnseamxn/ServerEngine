@@ -1,0 +1,30 @@
+name: pelican-node
+
+# Node-plane reverse proxy. Runs on the HOST docker engine (dockerd), NOT
+# Docker Desktop, so it can reach native wings on 127.0.0.1:8081 and read the
+# real Let's Encrypt certs from /etc/letsencrypt (Desktop's VM sees that path
+# empty). Binds host:8443 with a forced HTTP/1.1 TLS listener (h1 fixes wings'
+# h2-only ALPN WebSocket bug) plus a plain :8084 tunnel origin fed by the
+# cloudflared container (host.docker.internal).
+#
+#   deploy (as root, host engine):
+#     DOCKER_HOST=unix:///var/run/docker.sock docker compose -f docker-compose.node.yml up -d
+#   remove:
+#     DOCKER_HOST=unix:///var/run/docker.sock docker compose -f docker-compose.node.yml down
+
+services:
+  node-proxy:
+    image: nginx:stable
+    container_name: node-proxy
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      # Replace the stock default.conf (binds :80, which is taken on this host)
+      # with our reverse-proxy site (TLS :8443 h1-only + plain :8084 tunnel origin).
+      - ./nginx/node-proxy.conf:/etc/nginx/conf.d/default.conf:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/log/nginx
+      - /var/run

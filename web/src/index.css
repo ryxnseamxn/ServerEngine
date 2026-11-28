@@ -1,0 +1,310 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ------------------------------------------------------------------ *
+ *  Dopetrope (HTML5 UP, CCA 3.0) design system rendered in Tailwind. *
+ *  Tokens live in tailwind.config.ts; these component classes mirror  *
+ *  the template's .box / .button / header.major / ul.dates vocabulary. *
+ * ------------------------------------------------------------------ */
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-ink font-sans text-bodytext;
+    font-size: 14pt;
+    line-height: 1.75em;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-bold text-ink;
+  }
+
+  a {
+    @apply text-accent underline;
+  }
+
+  a:hover {
+    text-decoration: none;
+  }
+
+  /* Dotted texture the template ships as bg02.png. */
+  .bg-texture-ink {
+    background-image: radial-gradient(
+      circle at 1px 1px,
+      rgba(255, 255, 255, 0.05) 1px,
+      transparent 1.6px
+    );
+    background-size: 14px 14px;
+  }
+
+  .bg-texture-main {
+    background-image: radial-gradient(
+      circle at 1px 1px,
+      rgba(0, 0, 0, 0.04) 1px,
+      transparent 1.6px
+    );
+    background-size: 14px 14px;
+  }
+}
+
+@layer components {
+  .site-container {
+    @apply mx-auto w-full max-w-site px-6;
+  }
+
+  /* --- Box (white card, flat bottom border) --- */
+  .box {
+    @apply rounded-none border-b border-hairline2 bg-surface p-7;
+  }
+
+  .box > header {
+    @apply mb-3;
+  }
+
+  /* --- Section headings (header.major) --- */
+  .major {
+    @apply relative mb-6 border-b border-hairline pb-2;
+  }
+
+  .major h2 {
+    @apply inline-block bg-mainbg pr-3 align-bottom text-2xl;
+  }
+
+  .major p {
+    @apply mt-1;
+  }
+
+  /* --- Buttons --- */
+  .btn {
+    @apply inline-block cursor-pointer border-0 text-center font-bold no-underline transition-colors duration-200;
+    border-radius: 5px;
+    padding: 0.55em 1.3em;
+    font-size: 1.05em;
+  }
+
+  .btn-red,
+  .btn[data-tone="red"] {
+    @apply bg-accent text-white;
+  }
+
+  .btn-red:hover,
+  .btn[data-tone="red"]:hover {
+    @apply bg-accent-hover;
+  }
+
+  .btn-red:active,
+  .btn[data-tone="red"]:active {
+    @apply bg-accent-active;
+  }
+
+  .btn-alt,
+  .btn[data-tone="alt"] {
+    @apply bg-ink text-white;
+  }
+
+  .btn-alt:hover,
+  .btn[data-tone="alt"]:hover {
+    @apply bg-ink-hover;
+  }
+
+  .btn-alt:active,
+  .btn[data-tone="alt"]:active {
+    @apply bg-ink-active;
+  }
+
+  .btn-large {
+    @apply px-6 text-lg;
+    font-size: 1.25em;
+  }
+
+  .btn-sm {
+    font-size: 0.9em;
+    padding: 0.35em 1em;
+  }
+
+  .btn:disabled {
+    @apply cursor-not-allowed opacity-40;
+  }
+
+  .btn svg {
+    @apply mr-2 opacity-40;
+  }
+
+  /* --- Status chips --- */
+  .chip {
+    @apply inline-flex items-center gap-1.5 border px-2.5 py-0.5 text-sm font-bold no-underline;
+    border-radius: 3px;
+  }
+
+  .chip-dot {
+    @apply inline-block h-2 w-2 rounded-full;
+    background: currentColor;
+  }
+
+  .chip-ok {
+    @apply border-run/40 bg-run/10 text-run;
+  }
+
+  .chip-warn {
+    @apply border-warn/40 bg-warn/10 text-warn;
+  }
+
+  .chip-err {
+    @apply border-accent/40 bg-accent/10 text-accent;
+  }
+
+  .chip-muted {
+    @apply border-ink/20 bg-ink/5 text-bodytext;
+  }
+
+  /* --- Icon feature circles (intro cards) --- */
+  .icon-featured {
+    @apply relative mx-auto mb-4 flex h-14 w-14 items-center justify-center text-white;
+    border-radius: 50%;
+  }
+
+  .icon-featured.solid {
+    background-color: theme("colors.accent.DEFAULT");
+  }
+
+  .icon-featured.alt {
+    background-color: theme("colors.ink.DEFAULT");
+  }
+
+  .icon-featured.alt2 {
+    background-color: #827a7c;
+  }
+
+  .icon-featured::after {
+    content: "";
+    position: absolute;
+    left: -14px;
+    top: -14px;
+    width: 82px;
+    height: 82px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 4px currentColor;
+    opacity: 0.12;
+  }
+
+  .icon-featured svg {
+    font-size: 1.4em;
+  }
+
+  /* --- "ul.dates" recent-activity list --- */
+  .dates {
+    @apply m-0 list-none p-0;
+  }
+
+  .dates li {
+    @apply relative border-t border-hairline py-4 pl-28;
+  }
+
+  .dates li:first-child {
+    border-top: 0;
+  }
+
+  .dates .date {
+    @apply absolute left-0 top-4 text-right font-bold uppercase;
+    color: #5d5d5d;
+  }
+
+  .dates .date strong {
+    @apply block text-3xl leading-none text-ink;
+  }
+
+  .dates h3 {
+    @apply mb-1 text-base;
+  }
+
+  .dates h3 a {
+    @apply text-ink no-underline hover:text-accent;
+  }
+
+  .dates p {
+    @apply m-0 text-sm;
+  }
+
+  /* --- Divided link lists --- */
+  .divided {
+    @apply m-0 list-none p-0;
+  }
+
+  .divided li {
+    @apply border-t border-hairline py-2;
+  }
+
+  .divided li:first-child {
+    border-top: 0;
+  }
+
+  .divided a {
+    @apply text-ink no-underline hover:text-accent;
+  }
+
+  /* --- Social brand icon buttons --- */
+  .social {
+    @apply m-0 flex list-none gap-3;
+  }
+
+  .social a {
+    @apply flex h-11 w-11 items-center justify-center text-lg no-underline;
+    border-radius: 50%;
+    background: #888;
+    color: #fff;
+  }
+
+  .social a:hover {
+    filter: brightness(1.12);
+  }
+
+  /* --- Flat form fields --- */
+  .field {
+    @apply mb-4;
+  }
+
+  .field label {
+    @apply mb-1 block text-sm font-bold text-ink;
+  }
+
+  .field input,
+  .field select,
+  .field textarea {
+    @apply w-full border border-hairline bg-surface px-3 py-2 text-bodytext outline-none;
+  }
+
+  .field input:focus,
+  .field select:focus,
+  .field textarea:focus {
+    @apply border-accent;
+  }
+
+  .field .hint {
+    @apply mt-1 block text-xs text-bodytext;
+  }
+
+  /* --- Header taper (recreates the template's bg01.png edge) --- */
+  .header-taper::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 100%;
+    width: 100%;
+    height: 18px;
+    background: linear-gradient(
+      to bottom,
+      rgba(37, 33, 34, 0.9),
+      rgba(37, 33, 34, 0)
+    );
+    pointer-events: none;
+  }
+}

@@ -1,0 +1,15 @@
+# One origin for ZITADEL's two processes. Host is passed through untouched;
+# ZITADEL picks its instance from it.
+:80 {
+	@root path /
+	rewrite @root /ui/v2/login/
+
+	handle /ui/v2/login* {
+		reverse_proxy zitadel-login:3000
+	}
+
+	# The API also speaks gRPC, hence h2c.
+	handle {
+		reverse_proxy h2c://zitadel-api:8080
+	}
+}

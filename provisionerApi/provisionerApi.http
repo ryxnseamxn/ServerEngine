@@ -1,0 +1,6 @@
+@host = http://localhost:5035
+
+# Anonymous; everything under /api needs a session cookie from /auth/login.
+GET {{host}}/health
+
+###

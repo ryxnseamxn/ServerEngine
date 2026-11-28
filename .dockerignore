@@ -1,0 +1,7 @@
+.git
+.env
+*.md
+**/bin/
+**/obj/
+**/node_modules/
+provisionerApi/wwwroot/

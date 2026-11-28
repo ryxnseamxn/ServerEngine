@@ -1,0 +1,86 @@
+using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
+using ProvisionerApi.Auth;
+using ProvisionerApi.Provisioning;
+using ProvisionerCore.Data;
+using ProvisionerCore.Models;
+
+namespace ProvisionerApi.Endpoints;
+
+public static class RentalEndpoints
+{
+    public static void MapRentalEndpoints(this IEndpointRouteBuilder app)
+    {
+        var g = app.MapGroup("/rentals");
+
+        g.MapPost("/", async (
+            RentalCreateRequest req, ClaimsPrincipal user, AppDbContext db, JobSignal signal, CancellationToken ct) =>
+        {
+            var template = await db.Templates.FindAsync([req.TemplateId], ct);
+            if (template is null || !template.IsActive)
+                return Results.NotFound($"Template {req.TemplateId} not found or inactive");
+
+            var node = await db.Nodes.FindAsync([req.NodeId], ct);
+            if (node is null)
+                return Results.NotFound($"Node {req.NodeId} not found");
+
+            var rental = new Rental
+            {
+                Tenant = user.GetSubject(),
+                Template = template,
+                Node = node,
+                Status = RentalStatus.Queued,
+            };
+            db.Rentals.Add(rental);
+            db.RentalJobs.Add(new RentalJob { Rental = rental, Action = RentalAction.Provision });
+            await db.SaveChangesAsync(ct);
+            signal.Notify();
+
+            return Results.Accepted($"/api/rentals/{rental.Id}", rental.ToDto());
+        });
+
+        g.MapGet("/", async (ClaimsPrincipal user, AppDbContext db, CancellationToken ct) =>
+            Results.Ok(await RentalsOwnedBy(user, db)
+                .OrderByDescending(r => r.CreatedAt)
+                .Select(r => r.ToDto())
+                .ToListAsync(ct)));
+
+        g.MapGet("/{id:int}", async (int id, ClaimsPrincipal user, AppDbContext db, CancellationToken ct) =>
+        {
+            var r = await RentalsOwnedBy(user, db).FirstOrDefaultAsync(r => r.Id == id, ct);
+            return r is null ? Results.NotFound() : Results.Ok(r.ToDto());
+        });
+
+        g.MapPost("/{id:int}/actions", async (
+            int id, RentalActionRequest req, ClaimsPrincipal user, AppDbContext db, JobSignal signal,
+            CancellationToken ct) =>
+        {
+            if (!TryParseControlAction(req.Action, out var action))
+                return Results.BadRequest($"Unknown action '{req.Action}'");
+
+            var rental = await RentalsOwnedBy(user, db).FirstOrDefaultAsync(r => r.Id == id, ct);
+            if (rental is null) return Results.NotFound();
+
+            db.RentalJobs.Add(new RentalJob { RentalId = rental.Id, Action = action });
+            await db.SaveChangesAsync(ct);
+            signal.Notify();
+
+            return Results.Accepted($"/api/rentals/{rental.Id}", rental.ToDto());
+        });
+    }
+
+    private static IQueryable<Rental> RentalsOwnedBy(ClaimsPrincipal user, AppDbContext db)
+    {
+        var tenant = user.GetSubject();
+        return db.Rentals.AsNoTracking()
+            .Include(r => r.Template)
+            .Include(r => r.Node)
+            .Where(r => r.Tenant == tenant);
+    }
+
+    // Provision is only ever queued by rental creation, never requested by a client.
+    private static bool TryParseControlAction(string value, out RentalAction action) =>
+        Enum.TryParse(value, ignoreCase: true, out action)
+        && Enum.IsDefined(action)
+        && action != RentalAction.Provision;
+}
