@@ -158,7 +158,7 @@ ExecReload=/usr/sbin/nft -f /etc/relay/firewall.nft
 WantedBy=multi-user.target
 EOF
 systemctl daemon-reload
-systemctl enable relay-firewall.service >/dev/null
+systemctl enable --now relay-firewall.service >/dev/null
 
 say "Starting WireGuard"
 systemctl enable wg-quick@wg0 >/dev/null

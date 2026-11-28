@@ -119,6 +119,43 @@ docker cp docs/bench/. gvbench:/
 ```
 
 Still to test:
-- UDP through QEMU networking plus the WireGuard relay.
+- UDP through QEMU networking plus the WireGuard relay (TCP through the relay works, see "Relay test" below).
 - Starting the VM at boot as a Windows service with no user logged in.
 - Wings itself running with `runsc` as the default runtime (logs, stats, console attach).
+
+## Relay test (2026-11-28)
+
+First end-to-end test of the relay ([`relay/`](../relay/)) with a Mac standing in for a customer node.
+
+Setup:
+- **Relay:** Ubuntu 24.04 KVM VPS, configured by `relay/setup.sh`.
+- **Node:** a Mac behind home NAT running the WireGuard app with the config from
+  `relay-add-node test-mc tcp:25565` (full tunnel, `AllowedIPs = 0.0.0.0/0`). No router changes.
+- **Server:** Paper 26.3 on Java 25. Minecraft 26.1+ refuses to start on Java 21.
+
+Results:
+
+| Check | Result |
+|---|---|
+| Node egress leaves via the relay (`curl ifconfig.me` shows the relay IP) | Pass |
+| Outside status checks (mcstatus.io, mcsrvstat.us) reach Paper through the relay | Pass |
+| Whitelisted player joins from another network | Pass |
+| Paper sees the player's real public IP, not `10.66.0.1` | Pass |
+
+Findings:
+- **Real player IPs survive** because the node routes all traffic through the tunnel, so the relay needs no
+  source NAT on inbound connections. Bans and IP-based plugins keep working.
+- **"No route to host" means the node is offline.** WireGuard answers with ICMP host-unreachable when it
+  has no live session with the node. One early failure was a cached status check from before the tunnel came up.
+- **Nodes can't SSH to the relay**, by design (`iifname "wg0" drop`). While a machine's tunnel is on, its SSH
+  to the relay goes through the tunnel and is dropped. Admin machines shouldn't double as test nodes, or need
+  to drop the tunnel to manage the relay.
+- **Fixed:** `setup.sh` enabled `relay-firewall.service` without starting it. The rules were loaded either way,
+  but the service showed as inactive until the next boot.
+
+Not covered yet:
+- UDP games (e.g. `relay-add-node test-vh udp:2456-2458` with Valheim).
+- Latency and throughput through the relay, and MTU under real play.
+- The node running inside the QEMU VM on Windows instead of a Mac.
+- Hostname routing (mc-router) so customers can share port 25565.
+- Peers and forwards driven by the API instead of `relay-add-node`.
