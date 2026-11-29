@@ -77,11 +77,12 @@ installer is public until you finish it.
    `railway variables --service redis --kv`.
    `railway ssh` needs an SSH key registered with Railway first (`railway ssh keys github`).
 8. **ZITADEL app.** In the console (`https://<zitadel-proxy domain>/ui/console`), sign in as the first admin
-   and create the project and **Web** app as in the README, with:
+   and create the project and a **Web** app with authentication method **Code** (client secret; the app is
+   a BFF, so it can keep one, and ASP.NET adds PKCE on top), with:
    - Redirect URI `https://<app domain>/signin-oidc`, post-logout URI `https://<app domain>/signout-callback-oidc`
    - Development Mode **off**
    ```sh
-   railway variables --service app --set "Zitadel__ClientId=<client id>"
+   railway variables --service app --set "Zitadel__ClientId=<client id>" --set "Zitadel__ClientSecret=<client secret>"
    ```
 9. **Panel API key.** In the panel, create an Application API key, then:
    ```sh

@@ -145,6 +145,7 @@ export default defineRailway(() => {
       Zitadel__Authority: AUTH_URL,
       Zitadel__InternalUrl: 'http://${{zitadel-proxy.RAILWAY_PRIVATE_DOMAIN}}:80',
       Zitadel__ClientId: preserve(),
+      Zitadel__ClientSecret: preserve(), // BFF is a confidential client: code flow + secret + PKCE
       Pelican__Url: 'http://${{panel.RAILWAY_PRIVATE_DOMAIN}}:80',
       Pelican__ApplicationKey: preserve(), // empty = dry-run (no panel calls)
       Pelican__OwnerUserId: '1',
