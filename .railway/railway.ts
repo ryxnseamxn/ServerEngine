@@ -105,6 +105,7 @@ export default defineRailway(() => {
     deploy: { restartPolicyType: 'ON_FAILURE', restartPolicyMaxRetries: 10 },
     env: {
       HOSTNAME: '::', // listen on IPv6 too: Railway's private network is IPv6
+      PORT: '3000', // Railway injects PORT=8080 otherwise; zitadel-proxy targets 3000
       ZITADEL_API_URL: 'http://${{zitadel-api.RAILWAY_PRIVATE_DOMAIN}}:8080',
       NEXT_PUBLIC_BASE_PATH: '/ui/v2/login',
       // Railway volumes attach to one service, so the token zitadel-api wrote is copied in once.
