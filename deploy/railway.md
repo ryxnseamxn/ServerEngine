@@ -65,7 +65,7 @@ installer is public until you finish it.
    (Railway volumes attach to one service only):
    ```sh
    railway variables --service zitadel-login \
-     --set "ZITADEL_SERVICE_USER_TOKEN=$(railway ssh --service zitadel-api cat /zitadel/bootstrap/login-client.pat)"
+     --set "ZITADEL_SERVICE_USER_TOKEN=$(railway ssh --service zitadel-api busybox cat /zitadel/bootstrap/login-client.pat)"
    ```
 7. **Panel.** Open the panel's domain right away and finish the web installer (it's public until you do).
    `railway ssh` needs an SSH key registered with Railway first (`railway ssh keys github`).
