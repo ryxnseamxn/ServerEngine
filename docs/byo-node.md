@@ -141,6 +141,7 @@ Results:
 | Outside status checks (mcstatus.io, mcsrvstat.us) reach Paper through the relay | Pass |
 | Whitelisted player joins from another network | Pass |
 | Paper sees the player's real public IP, not `10.66.0.1` | Pass |
+| Bedrock phone on another network joins via Geyser (UDP + TCP through the relay) | Pass, after the fixes below |
 
 Findings:
 - **Real player IPs survive** because the node routes all traffic through the tunnel, so the relay needs no
@@ -153,8 +154,35 @@ Findings:
 - **Fixed:** `setup.sh` enabled `relay-firewall.service` without starting it. The rules were loaded either way,
   but the service showed as inactive until the next boot.
 
+### UDP: Bedrock via Geyser
+
+Geyser + Floodgate on the same Paper server, so a Bedrock phone on cellular could join. It failed at first.
+A capture on the relay showed outside UDP pings arriving and being forwarded to the node, but no replies.
+The relay was fine. Geyser was the cause:
+- **Geyser now defaults to `transport: nethernet`** (Bedrock's WebRTC transport). In that mode it doesn't answer
+  RakNet pings at all, so status sites show it offline even on `127.0.0.1`.
+- **NetherNet's built-in signaling runs over TCP** on the Bedrock port. Forwarding only UDP 19132 means
+  clients never find the server.
+- **STUN-discovered addresses flip** between the relay IP and the home IP as the tunnel goes up and down.
+
+Working setup:
+
+| Port | Use |
+|---|---|
+| UDP 19132 | RakNet (classic Bedrock transport) |
+| TCP 19132 | NetherNet signaling |
+| UDP 19133 | NetherNet WebRTC (`webrtc-port`) |
+
+Geyser config: `transport: both`, `webrtc-port: 19133`, `signaling.advertise-addresses: ["<relay IP>"]`.
+
+Takeaways for the product:
+- **One game can need several ports across TCP and UDP.** The forwards on the relay must come from each egg's
+  full port list, not a single port per server.
+- **Plugins that advertise an address must advertise the relay's**, not whatever STUN finds. The node agent
+  should set this when it installs Geyser (and any similar plugin).
+
 Not covered yet:
-- UDP games (e.g. `relay-add-node test-vh udp:2456-2458` with Valheim).
+- Other UDP games (e.g. Valheim). Bedrock via Geyser covers the UDP path itself.
 - Latency and throughput through the relay, and MTU under real play.
 - The node running inside the QEMU VM on Windows instead of a Mac.
 - Hostname routing (mc-router) so customers can share port 25565.
