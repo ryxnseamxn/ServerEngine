@@ -1,4 +1,4 @@
-import { defineRailway, github, image, postgres, preserve, project, redis, service, volume } from 'railway/iac';
+import { database, defineRailway, github, image, postgres, preserve, project, service, volume } from 'railway/iac';
 
 // The management plane in production. Same services as docker-compose.yml, minus the dev-only ports.
 // Game traffic never touches Railway: it goes player -> relay VPS -> customer node (see docs/byo-node.md).
@@ -24,7 +24,13 @@ export default defineRailway(() => {
   // One Postgres server: the app's database (`railway`) plus a `zitadel` database that ZITADEL
   // creates on first boot with the admin credentials below.
   const db = postgres('postgres');
-  const cache = redis('redis');
+  // Not redis(): in railway/iac 3.19.1 it pairs the railwayapp/redis image with a start command that
+  // runs docker-entrypoint.sh, which only the official image has, so Redis never starts.
+  const cache = database('redis', 'redis', {
+    image: 'redis:8.2-alpine',
+    output: 'REDIS_URL',
+    defaultMountPath: '/bitnami',
+  });
 
   // ---- Pelican panel ----
   // SQLite, APP_KEY and the panel's .env all live on this volume. Losing it loses the panel:

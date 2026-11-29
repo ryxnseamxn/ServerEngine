@@ -67,7 +67,14 @@ installer is public until you finish it.
    railway variables --service zitadel-login \
      --set "ZITADEL_SERVICE_USER_TOKEN=$(railway ssh --service zitadel-api busybox cat /zitadel/bootstrap/login-client.pat)"
    ```
-7. **Panel.** Open the panel's domain right away and finish the web installer (it's public until you do).
+7. **Panel.** Railway mounts the volume owned by root, but the panel runs as `www-data`. Hand it over once
+   (again if the volume is ever recreated), or the panel can't write its `.env` and database:
+   ```sh
+   railway ssh --service panel chown www-data:www-data /pelican-data && railway redeploy --service panel --yes
+   ```
+   Then open `https://<panel domain>/installer` right away and finish it (it's public until you do). Use
+   SQLite, and Redis at `redis.railway.internal:6379`, user `default`, password from
+   `railway variables --service redis --kv`.
    `railway ssh` needs an SSH key registered with Railway first (`railway ssh keys github`).
 8. **ZITADEL app.** In the console (`https://<zitadel-proxy domain>/ui/console`), sign in as the first admin
    and create the project and **Web** app as in the README, with:
