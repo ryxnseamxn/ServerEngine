@@ -65,3 +65,6 @@ provisionerApi/wwwroot/
 
 # Pelican runtime data (API tokens, private keys, DB peers) — never commit
 data/
+
+# Railway IaC tooling
+.railway/node_modules/

@@ -1,15 +1,16 @@
 # One origin for ZITADEL's two processes. Host is passed through untouched;
-# ZITADEL picks its instance from it.
+# ZITADEL picks its instance from it. Upstreams default to the compose service names;
+# Railway sets them to the services' private-network addresses.
 :80 {
 	@root path /
 	rewrite @root /ui/v2/login/
 
 	handle /ui/v2/login* {
-		reverse_proxy zitadel-login:3000
+		reverse_proxy {$ZITADEL_LOGIN_UPSTREAM:zitadel-login:3000}
 	}
 
 	# The API also speaks gRPC, hence h2c.
 	handle {
-		reverse_proxy h2c://zitadel-api:8080
+		reverse_proxy h2c://{$ZITADEL_API_UPSTREAM:zitadel-api:8080}
 	}
 }

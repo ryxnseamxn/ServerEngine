@@ -1,17 +1,45 @@
-# Infrastructure plane (stateful, rarely recreated): postgres + ZITADEL.
-# Joined to the shared `pelican` network so the app reaches them by name.
+# ServerEngine management plane for local development: Pelican panel, Postgres, ZITADEL and the app.
+# Production runs the same services on Railway (see deploy/railway).
 #
-#   docker compose -f docker-compose.infra.yml up -d --wait
+#   cp .env.example .env    # fill in secrets
+#   docker compose up -d --build --wait
 #
-# ZITADEL v4 is two processes (Go API + Next.js login UI) behind one origin;
-# zitadel-proxy is that origin, published as http://localhost:8080.
-# Console: http://localhost:8080/ui/console (first boot: zitadel-admin@zitadel.localhost / Password1!)
-name: pelican-infra
+#   app:     http://localhost:7035
+#   ZITADEL: http://localhost:8080/ui/console (first boot: zitadel-admin@zitadel.localhost / Password1!)
+#   panel:   http://localhost:8000
+#
+# The node plane (wings) runs on node hosts, not here. docker-compose.node.yml is the legacy
+# native-wings proxy; customer nodes use the VM in docs/byo-node.md.
+name: serverengine
 
 services:
+  # ---- Pelican panel ----
+  panel:
+    image: ghcr.io/pelican/panel:latest
+    restart: unless-stopped
+    volumes:
+      - pelican-data:/pelican-data
+      - pelican-logs:/var/www/html/storage/logs
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    environment:
+      XDG_DATA_HOME: /pelican-data
+      APP_URL: ${APP_URL:-http://localhost:8000}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      REDIS_HOST: redis
+      BEHIND_PROXY: true
+      TRUSTED_PROXIES: 172.20.0.0/16
+    ports:
+      - "127.0.0.1:8000:80"
+    depends_on:
+      - redis
+
+  redis:
+    image: redis:alpine
+    restart: unless-stopped
+
+  # ---- Postgres (app + ZITADEL) ----
   postgres:
     image: postgres:16-alpine
-    container_name: pelican-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
@@ -28,12 +56,10 @@ services:
       retries: 10
     ports:
       - "127.0.0.1:5432:5432"
-    networks:
-      - pelican
 
+  # ---- ZITADEL: Go API + Next.js login UI behind one origin (zitadel-proxy) ----
   zitadel-api:
     image: ghcr.io/zitadel/zitadel:v4.20.2
-    container_name: zitadel-api
     restart: unless-stopped
     user: "0"
     command: start-from-init --masterkey "${ZITADEL_MASTERKEY}"
@@ -64,12 +90,9 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    networks:
-      - pelican
 
   zitadel-login:
     image: ghcr.io/zitadel/zitadel-login:v4.20.2
-    container_name: zitadel-login
     restart: unless-stopped
     user: "0"
     environment:
@@ -89,12 +112,9 @@ services:
     depends_on:
       zitadel-api:
         condition: service_healthy
-    networks:
-      - pelican
 
   zitadel-proxy:
     image: caddy:2.10.0-alpine
-    container_name: zitadel-proxy
     restart: unless-stopped
     volumes:
       - ./zitadel/Caddyfile:/etc/caddy/Caddyfile:ro
@@ -105,15 +125,38 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:8080:80"
-    networks:
-      - pelican
+
+  # ---- App: ASP.NET API + React SPA + OIDC BFF + job processor ----
+  app:
+    build:
+      context: .
+      dockerfile: provisionerApi/Dockerfile
+    image: serverengine-app:local
+    restart: unless-stopped
+    environment:
+      ConnectionStrings__Provisioner: "Host=postgres;Port=5432;Database=${POSTGRES_DB:-provisioner};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+      # Browsers see ZITADEL at localhost:8080; inside the network it's the proxy.
+      Zitadel__Authority: http://localhost:8080
+      Zitadel__InternalUrl: http://zitadel-proxy
+      Zitadel__ClientId: ${ZITADEL_CLIENT_ID}
+      Pelican__Url: ${PELICAN_URL:-http://panel:80}
+      # Leave empty -> dry-run (synthetic servers, no panel calls).
+      Pelican__ApplicationKey: ${PELICAN_API_KEY:-}
+      Pelican__OwnerUserId: ${PELICAN_OWNER_USER_ID:-0}
+    ports:
+      - "127.0.0.1:7035:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
 
 volumes:
+  pelican-data:
+  pelican-logs:
   pgdata:
   zitadel-bootstrap:
 
-# Shared external network created by docker-compose.mgmt.yml (project `pelican`).
 networks:
-  pelican:
-    name: pelican_pelican
-    external: true
+  default:
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16   # matches TRUSTED_PROXIES and the panel Caddyfile

@@ -1,7 +1,9 @@
+# Pelican panel web server (inside the panel image). TRUSTED_PROXY_RANGES lists the proxies whose
+# X-Forwarded-* headers are trusted: the compose network locally, Railway's edge in production.
 {
     admin off
     servers {
-        trusted_proxies static 172.20.0.0/16
+        trusted_proxies static {$TRUSTED_PROXY_RANGES:172.20.0.0/16}
     }
 }
 

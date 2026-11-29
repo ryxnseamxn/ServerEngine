@@ -1,0 +1,143 @@
+import { defineRailway, github, image, postgres, preserve, project, redis, service, volume } from 'railway/iac';
+
+// The management plane in production. Same services as docker-compose.yml, minus the dev-only ports.
+// Game traffic never touches Railway: it goes player -> relay VPS -> customer node (see docs/byo-node.md).
+//
+// Services reach each other over Railway's private network at <service>.railway.internal.
+// Public URLs are Railway-generated domains (`railway domain --service <name>`); see deploy/railway.md.
+
+// GitHub repo Railway builds from. Pushes to its default branch redeploy the services built from it.
+const REPO = 'ryxnseamxn/ServerEngine';
+
+// Keep in step with deploy/zitadel-api/Dockerfile and docker-compose.yml.
+const ZITADEL_VERSION = 'v4.20.2';
+
+// `${{...}}` is Railway's variable-reference syntax, resolved by Railway at deploy time.
+const AUTH_HOST = '${{zitadel-proxy.RAILWAY_PUBLIC_DOMAIN}}';
+const AUTH_URL = `https://${AUTH_HOST}`;
+
+export default defineRailway(() => {
+  // ---- Data ----
+  // One Postgres server: the app's database (`railway`) plus a `zitadel` database that ZITADEL
+  // creates on first boot with the admin credentials below.
+  const db = postgres('postgres');
+  const cache = redis('redis');
+
+  // ---- Pelican panel ----
+  // SQLite, APP_KEY and the panel's .env all live on this volume. Losing it loses the panel:
+  // back up APP_KEY outside Railway (deploy/railway.md).
+  const panelData = volume('panel-data');
+
+  const panel = service('panel', {
+    source: github(REPO),
+    build: { builder: 'DOCKERFILE', dockerfilePath: 'deploy/panel/Dockerfile' },
+    volumeMounts: { '/pelican-data': panelData },
+    deploy: { restartPolicyType: 'ON_FAILURE', restartPolicyMaxRetries: 10 },
+    env: {
+      XDG_DATA_HOME: '/pelican-data',
+      APP_URL: 'https://${{RAILWAY_PUBLIC_DOMAIN}}',
+      ADMIN_EMAIL: preserve(),
+      // Laravel logs to files by default; stderr puts them in Railway's log view.
+      LOG_CHANNEL: 'stderr',
+      REDIS_HOST: cache.env.REDISHOST,
+      REDIS_PORT: cache.env.REDISPORT,
+      REDIS_PASSWORD: cache.env.REDIS_PASSWORD,
+      // Only Railway's edge and our own services can reach the container, so trust their forwarded headers.
+      BEHIND_PROXY: 'true',
+      TRUSTED_PROXIES: '*',
+      TRUSTED_PROXY_RANGES: '0.0.0.0/0 ::/0',
+    },
+  });
+
+  // ---- ZITADEL: API + login UI behind one origin (zitadel-proxy) ----
+  const zitadelBootstrap = volume('zitadel-bootstrap');
+
+  const zitadelApi = service('zitadel-api', {
+    // Thin image over ghcr.io/zitadel/zitadel that runs `start-from-init --masterkeyFromEnv`.
+    source: github(REPO),
+    build: { builder: 'DOCKERFILE', dockerfilePath: 'deploy/zitadel-api/Dockerfile' },
+    healthcheck: '/debug/healthz',
+    healthcheckTimeout: 120,
+    // First boot writes the login UI's access token here (read it once, see deploy/railway.md).
+    volumeMounts: { '/zitadel/bootstrap': zitadelBootstrap },
+    deploy: { restartPolicyType: 'ON_FAILURE', restartPolicyMaxRetries: 10 },
+    env: {
+      ZITADEL_MASTERKEY: preserve(), // exactly 32 chars, never changes after first boot
+      ZITADEL_PORT: '8080',
+      ZITADEL_EXTERNALDOMAIN: AUTH_HOST,
+      ZITADEL_EXTERNALPORT: '443',
+      ZITADEL_EXTERNALSECURE: 'true',
+      ZITADEL_TLS_ENABLED: 'false',
+      ZITADEL_DATABASE_POSTGRES_HOST: db.env.PGHOST,
+      ZITADEL_DATABASE_POSTGRES_PORT: db.env.PGPORT,
+      ZITADEL_DATABASE_POSTGRES_DATABASE: 'zitadel',
+      ZITADEL_DATABASE_POSTGRES_USER_USERNAME: 'zitadel',
+      ZITADEL_DATABASE_POSTGRES_USER_PASSWORD: preserve(),
+      ZITADEL_DATABASE_POSTGRES_USER_SSL_MODE: 'disable', // private network only
+      ZITADEL_DATABASE_POSTGRES_ADMIN_USERNAME: db.env.PGUSER,
+      ZITADEL_DATABASE_POSTGRES_ADMIN_PASSWORD: db.env.PGPASSWORD,
+      ZITADEL_DATABASE_POSTGRES_ADMIN_SSL_MODE: 'disable',
+      // First admin: set before the first deploy so the public instance never has the default password.
+      ZITADEL_FIRSTINSTANCE_ORG_HUMAN_USERNAME: preserve(),
+      ZITADEL_FIRSTINSTANCE_ORG_HUMAN_PASSWORD: preserve(),
+      ZITADEL_FIRSTINSTANCE_ORG_HUMAN_PASSWORDCHANGEREQUIRED: 'true',
+      ZITADEL_FIRSTINSTANCE_LOGINCLIENTPATPATH: '/zitadel/bootstrap/login-client.pat',
+      ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_MACHINE_USERNAME: 'login-client',
+      ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_MACHINE_NAME: 'Automatically Initialized IAM_LOGIN_CLIENT',
+      ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_PAT_EXPIRATIONDATE: '2099-01-01T00:00:00Z',
+      ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_REQUIRED: 'true',
+      ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_BASEURI: `${AUTH_URL}/ui/v2/login/`,
+      ZITADEL_OIDC_DEFAULTLOGINURLV2: `${AUTH_URL}/ui/v2/login/login?authRequest=`,
+      ZITADEL_OIDC_DEFAULTLOGOUTURLV2: `${AUTH_URL}/ui/v2/login/logout?post_logout_redirect=`,
+    },
+  });
+
+  const zitadelLogin = service('zitadel-login', {
+    source: image(`ghcr.io/zitadel/zitadel-login:${ZITADEL_VERSION}`),
+    healthcheck: '/ui/v2/login/healthy',
+    deploy: { restartPolicyType: 'ON_FAILURE', restartPolicyMaxRetries: 10 },
+    env: {
+      HOSTNAME: '::', // listen on IPv6 too: Railway's private network is IPv6
+      ZITADEL_API_URL: 'http://${{zitadel-api.RAILWAY_PRIVATE_DOMAIN}}:8080',
+      NEXT_PUBLIC_BASE_PATH: '/ui/v2/login',
+      // Railway volumes attach to one service, so the token zitadel-api wrote is copied in once.
+      ZITADEL_SERVICE_USER_TOKEN: preserve(),
+      ZITADEL_SESSION_COOKIE_SECRET: preserve(), // at least 32 chars
+      CUSTOM_REQUEST_HEADERS: `Host:${AUTH_HOST},X-Forwarded-Proto:https`,
+    },
+  });
+
+  const zitadelProxy = service('zitadel-proxy', {
+    source: github(REPO),
+    build: { builder: 'DOCKERFILE', dockerfilePath: 'deploy/zitadel-proxy/Dockerfile' },
+    deploy: { restartPolicyType: 'ON_FAILURE', restartPolicyMaxRetries: 10 },
+    env: {
+      ZITADEL_API_UPSTREAM: '${{zitadel-api.RAILWAY_PRIVATE_DOMAIN}}:8080',
+      ZITADEL_LOGIN_UPSTREAM: '${{zitadel-login.RAILWAY_PRIVATE_DOMAIN}}:3000',
+    },
+  });
+
+  // ---- App: ASP.NET API + React SPA + OIDC BFF + job processor ----
+  const app = service('app', {
+    source: github(REPO),
+    build: { builder: 'DOCKERFILE', dockerfilePath: 'provisionerApi/Dockerfile' },
+    deploy: { restartPolicyType: 'ON_FAILURE', restartPolicyMaxRetries: 10 },
+    env: {
+      // Railway terminates TLS; trust X-Forwarded-Proto so OIDC redirect URIs are https.
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: 'true',
+      ConnectionStrings__Provisioner:
+        'Host=${{postgres.PGHOST}};Port=${{postgres.PGPORT}};Database=${{postgres.PGDATABASE}};' +
+        'Username=${{postgres.PGUSER}};Password=${{postgres.PGPASSWORD}}',
+      Zitadel__Authority: AUTH_URL,
+      Zitadel__InternalUrl: 'http://${{zitadel-proxy.RAILWAY_PRIVATE_DOMAIN}}:80',
+      Zitadel__ClientId: preserve(),
+      Pelican__Url: 'http://${{panel.RAILWAY_PRIVATE_DOMAIN}}:80',
+      Pelican__ApplicationKey: preserve(), // empty = dry-run (no panel calls)
+      Pelican__OwnerUserId: '1',
+    },
+  });
+
+  return project('serverengine', {
+    resources: [db, cache, panelData, panel, zitadelBootstrap, zitadelApi, zitadelLogin, zitadelProxy, app],
+  });
+});

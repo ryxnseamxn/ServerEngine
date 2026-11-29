@@ -13,21 +13,23 @@ app provisions a real server on a self-hosted [Pelican](https://pelican.dev) pan
 | Postgres | App data **and** the job queue (`RentalJobs`, claimed with `FOR UPDATE SKIP LOCKED`). Also ZITADEL's database. |
 | ZITADEL | Identity provider. Own user accounts plus Google/GitHub/etc. as upstream IdPs; the app only trusts ZITADEL. |
 
-Compose planes, all on the shared `pelican_pelican` network:
+Local stack: `docker-compose.yml` runs the whole management plane (panel + redis, postgres, ZITADEL,
+the app). Production runs the same services on Railway. `docker-compose.node.yml` is the legacy
+nginx proxy for native wings on a node host.
 
-- `docker-compose.mgmt.yml`: Pelican panel, redis, cloudflared (creates the network)
-- `docker-compose.infra.yml`: postgres, ZITADEL (api + login UI + proxy on `localhost:8080`)
-- `docker-compose.app.yml`: the app on `localhost:7035`
-- `docker-compose.node.yml`: nginx in front of native wings on the node host
+| Service | Local URL |
+|---|---|
+| App | http://localhost:7035 |
+| ZITADEL (api + login UI behind `zitadel-proxy`) | http://localhost:8080 |
+| Pelican panel | http://localhost:8000 |
 
 Without `PELICAN_API_KEY` the app runs in **dry-run**: servers are synthesized, nothing reaches Pelican.
 
 ## First-time setup
 
 1. `cp .env.example .env` and fill in the secrets.
-2. `docker network create pelican_pelican` (or bring up the mgmt plane, which creates it).
-3. `docker compose -f docker-compose.infra.yml up -d --wait`
-4. In the ZITADEL console (http://localhost:8080/ui/console, `zitadel-admin@zitadel.localhost` / `Password1!`, change it):
+2. `docker compose up -d --wait postgres zitadel-proxy`
+3. In the ZITADEL console (http://localhost:8080/ui/console, `zitadel-admin@zitadel.localhost` / `Password1!`, change it):
    - Create a project, then a **Web** application with auth method **PKCE**.
    - Redirect URIs: `http://localhost:7035/signin-oidc`, `http://localhost:5173/signin-oidc`
    - Post-logout URIs: `http://localhost:7035/signout-callback-oidc`, `http://localhost:5173/signout-callback-oidc`
@@ -38,10 +40,10 @@ Without `PELICAN_API_KEY` the app runs in **dry-run**: servers are synthesized, 
      delete templates and nodes; everyone else can read them and rent. Roles are read at
      sign-in, so a newly granted user has to sign out and back in.
    - Optional: Settings → Identity Providers to add Google/GitHub sign-in.
-5. `docker compose -f docker-compose.app.yml up -d --build`, then open http://localhost:7035.
+4. `docker compose up -d --build --wait`, then open http://localhost:7035.
 
 > Postgres only runs `db/init` on a brand-new volume. If you're reusing an old one, create the
-> `zitadel` database yourself: `docker exec pelican-postgres createdb -U provisioner zitadel`.
+> `zitadel` database yourself: `docker compose exec postgres createdb -U provisioner zitadel`.
 
 ## Local development
 
