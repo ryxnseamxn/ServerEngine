@@ -4,7 +4,6 @@
 .env.local
 .env*.local
 
-data/
 REPORT.md
 mvp.md
 scripts/
@@ -63,8 +62,9 @@ node_modules/
 # SPA build output (web/ builds into the API's static files)
 provisionerApi/wwwroot/
 
-# Pelican runtime data (API tokens, private keys, DB peers) — never commit
-data/
+# Pelican runtime data (API tokens, private keys, DB peers) — never commit.
+# Anchored to the repo root: unanchored, it also matched provisionerCore/Data/ (macOS ignores case).
+/data/
 
 # Railway IaC tooling
 .railway/node_modules/

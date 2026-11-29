@@ -16,6 +16,9 @@ const ZITADEL_VERSION = 'v4.20.2';
 const AUTH_HOST = '${{zitadel-proxy.RAILWAY_PUBLIC_DOMAIN}}';
 const AUTH_URL = `https://${AUTH_HOST}`;
 
+// Railway's defaults when the volumes were created. Declared so plans don't show them as drift.
+const VOLUME = { region: 'us-east4-eqdc4a', sizeMB: 5000 };
+
 export default defineRailway(() => {
   // ---- Data ----
   // One Postgres server: the app's database (`railway`) plus a `zitadel` database that ZITADEL
@@ -26,7 +29,7 @@ export default defineRailway(() => {
   // ---- Pelican panel ----
   // SQLite, APP_KEY and the panel's .env all live on this volume. Losing it loses the panel:
   // back up APP_KEY outside Railway (deploy/railway.md).
-  const panelData = volume('panel-data');
+  const panelData = volume('panel-data', VOLUME);
 
   const panel = service('panel', {
     source: github(REPO),
@@ -36,6 +39,9 @@ export default defineRailway(() => {
     env: {
       XDG_DATA_HOME: '/pelican-data',
       APP_URL: 'https://${{RAILWAY_PUBLIC_DOMAIN}}',
+      // Encrypts the panel's secrets. Set here rather than generated onto the volume, so it survives
+      // volume loss. Back it up; changing it makes existing encrypted data unreadable.
+      APP_KEY: preserve(),
       ADMIN_EMAIL: preserve(),
       // Laravel logs to files by default; stderr puts them in Railway's log view.
       LOG_CHANNEL: 'stderr',
@@ -50,7 +56,7 @@ export default defineRailway(() => {
   });
 
   // ---- ZITADEL: API + login UI behind one origin (zitadel-proxy) ----
-  const zitadelBootstrap = volume('zitadel-bootstrap');
+  const zitadelBootstrap = volume('zitadel-bootstrap', VOLUME);
 
   const zitadelApi = service('zitadel-api', {
     // Thin image over ghcr.io/zitadel/zitadel that runs `start-from-init --masterkeyFromEnv`.
@@ -71,7 +77,8 @@ export default defineRailway(() => {
       ZITADEL_DATABASE_POSTGRES_HOST: db.env.PGHOST,
       ZITADEL_DATABASE_POSTGRES_PORT: db.env.PGPORT,
       ZITADEL_DATABASE_POSTGRES_DATABASE: 'zitadel',
-      ZITADEL_DATABASE_POSTGRES_USER_USERNAME: 'zitadel',
+      // 'zitadel' was created passwordless by a boot before its password was set; this role replaced it.
+      ZITADEL_DATABASE_POSTGRES_USER_USERNAME: 'zitadel_app',
       ZITADEL_DATABASE_POSTGRES_USER_PASSWORD: preserve(),
       ZITADEL_DATABASE_POSTGRES_USER_SSL_MODE: 'disable', // private network only
       ZITADEL_DATABASE_POSTGRES_ADMIN_USERNAME: db.env.PGUSER,

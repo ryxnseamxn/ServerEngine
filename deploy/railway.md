@@ -7,7 +7,7 @@ services as `docker-compose.yml`:
 |---|---|---|---|
 | `postgres` | Railway Postgres | no | App database plus a `zitadel` database ZITADEL creates on first boot |
 | `redis` | Railway Redis | no | Panel cache, sessions and queue |
-| `panel` | `deploy/panel/Dockerfile` | yes, port 80 | Volume `panel-data` at `/pelican-data` (SQLite, `APP_KEY`, `.env`) |
+| `panel` | `deploy/panel/Dockerfile` | yes, port 80 | Volume `panel-data` at `/pelican-data` (SQLite, `.env`). `APP_KEY` is a variable |
 | `zitadel-api` | `deploy/zitadel-api/Dockerfile` | no | Volume `zitadel-bootstrap` holds the login client's token |
 | `zitadel-login` | `ghcr.io/zitadel/zitadel-login` | no | |
 | `zitadel-proxy` | `deploy/zitadel-proxy/Dockerfile` | yes, port 80 | The auth origin: API + login UI |
@@ -50,9 +50,17 @@ installer is public until you finish it.
      --set "ZITADEL_FIRSTINSTANCE_ORG_HUMAN_USERNAME=<your admin username>" \
      --set "ZITADEL_FIRSTINSTANCE_ORG_HUMAN_PASSWORD=<strong password>"
    railway variables --service zitadel-login --set "ZITADEL_SESSION_COOKIE_SECRET=$(openssl rand -base64 32)"
-   railway variables --service panel --set "ADMIN_EMAIL=<you>"
+   railway variables --service panel \
+     --set "APP_KEY=base64:$(head -c 32 /dev/urandom | base64)" \
+     --set "ADMIN_EMAIL=<you>"
    ```
-   Save `ZITADEL_MASTERKEY` in your password manager. It encrypts ZITADEL's data and can never change.
+   Save `ZITADEL_MASTERKEY` and the panel's `APP_KEY` in your password manager. Each encrypts its service's
+   data and can never change.
+
+   ZITADEL won't create its instance until `ZITADEL_MASTERKEY` is set, so set the master key last, after the
+   first admin's username and password. A boot without `ZITADEL_DATABASE_POSTGRES_USER_PASSWORD` creates its
+   database role with no password, and later boots fail with "password authentication failed". If that
+   happens, change `ZITADEL_DATABASE_POSTGRES_USER_USERNAME` in `railway.ts` to a new role name.
 6. **Login UI token.** After `zitadel-api` has booted once, copy the token it wrote into `zitadel-login`
    (Railway volumes attach to one service only):
    ```sh
@@ -60,10 +68,7 @@ installer is public until you finish it.
      --set "ZITADEL_SERVICE_USER_TOKEN=$(railway ssh --service zitadel-api cat /zitadel/bootstrap/login-client.pat)"
    ```
 7. **Panel.** Open the panel's domain right away and finish the web installer (it's public until you do).
-   Then back up the encryption key outside Railway:
-   ```sh
-   railway ssh --service panel grep APP_KEY /pelican-data/.env
-   ```
+   `railway ssh` needs an SSH key registered with Railway first (`railway ssh keys github`).
 8. **ZITADEL app.** In the console (`https://<zitadel-proxy domain>/ui/console`), sign in as the first admin
    and create the project and **Web** app as in the README, with:
    - Redirect URI `https://<app domain>/signin-oidc`, post-logout URI `https://<app domain>/signout-callback-oidc`
