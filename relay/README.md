@@ -35,6 +35,21 @@ relay-add-node test-valheim udp:2456-2458
 relay-remove-node test-mc
 ```
 
+### Adding a port to an existing node
+
+There's no helper for this. Append a rule to the node's forwards file and reload the firewall:
+
+```sh
+grep -h "udp dport 19132 " /etc/relay/forwards.d/*.nft   # must print nothing (port not taken)
+echo 'add rule ip relay_nat prerouting iifname "ens3" udp dport 19132 dnat to 10.66.0.2' \
+  >> /etc/relay/forwards.d/test-mc.nft                    # node's file and IP from `grep -A3 "node: test-mc" /etc/wireguard/wg0.conf`
+nft -c -f /etc/relay/firewall.nft && systemctl reload relay-firewall
+```
+
+Check that the node still exists first (`grep "node: test-mc" /etc/wireguard/wg0.conf`). If it was removed, this
+creates an orphan forwards file pointing at a dead address. Delete that file and use `relay-add-node` with all the ports.
+`relay-remove-node` deletes the node's forwards file, including any ports added this way.
+
 The node config routes all of its traffic through the relay (`AllowedIPs = 0.0.0.0/0`), so game servers see
 players' real IPs. The node's private key is printed once and not stored on the relay.
 
