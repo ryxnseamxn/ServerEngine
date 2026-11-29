@@ -1,6 +1,6 @@
-# epic-project
+# OwnBase
 
-Game servers on demand. Users sign in, pick a game template and a node, and the
+Game servers on your own PC. Users sign in, pick a game template and a node, and the
 app provisions a real server on a self-hosted [Pelican](https://pelican.dev) panel.
 
 ## Architecture

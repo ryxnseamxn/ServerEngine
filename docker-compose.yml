@@ -1,4 +1,4 @@
-# ServerEngine management plane for local development: Pelican panel, Postgres, ZITADEL and the app.
+# OwnBase management plane for local development: Pelican panel, Postgres, ZITADEL and the app.
 # Production runs the same services on Railway (see deploy/railway).
 #
 #   cp .env.example .env    # fill in secrets

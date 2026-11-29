@@ -20,7 +20,7 @@ export function Header({
         <div className="flex items-start justify-between gap-6">
           <h1 className="text-3xl">
             <a href="/" className="font-bold text-white no-underline">
-              Provisioner
+              OwnBase
             </a>
           </h1>
           <div className="text-right">

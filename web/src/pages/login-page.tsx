@@ -10,8 +10,8 @@ export function LoginPage() {
     <div className="flex min-h-screen items-center justify-center px-6">
       <section className="box w-full max-w-md text-center">
         <header>
-          <h2 className="text-3xl">Provisioner</h2>
-          <p>Game servers on demand.</p>
+          <h2 className="text-3xl">OwnBase</h2>
+          <p>Game servers on your own PC.</p>
         </header>
 
         {authError ? (

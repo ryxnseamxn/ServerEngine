@@ -24,9 +24,9 @@ export function Footer() {
             <h2 className="text-white">What is this?</h2>
           </header>
           <p className="mb-4 text-sm">
-            Provisioner is a game-server provisioning engine: an ASP.NET Core
-            app queues rental jobs in Postgres and drives the Pelican panel with
-            real allocations, servers and lifecycle control.
+            OwnBase runs Minecraft and other game servers on your own PC, with
+            no port forwarding: players connect through our relay, and your
+            server gets its own address.
           </p>
           <a href="/auth/logout" className="btn btn-red btn-sm">
             I&apos;m done for now
@@ -66,7 +66,7 @@ export function Footer() {
 
       <div id="copyright" className="border-t border-white/10 py-6 text-center text-sm">
         <div className="site-container">
-          &copy; 2026 Provisioner. All rights reserved. &nbsp;|&nbsp; Design:{" "}
+          &copy; 2026 OwnBase. All rights reserved. &nbsp;|&nbsp; Design:{" "}
           <a href="https://html5up.net">HTML5 UP</a>
           &nbsp;·&nbsp; icons: <a href="https://fontawesome.com">Font Awesome</a>
         </div>
