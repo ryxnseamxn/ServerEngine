@@ -103,6 +103,9 @@ namespace provisionerCore.Migrations
                         .HasMaxLength(1024)
                         .HasColumnType("character varying(1024)");
 
+                    b.Property<DateTime?>("EulaAcceptedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("NodeId")
                         .HasColumnType("integer");
 

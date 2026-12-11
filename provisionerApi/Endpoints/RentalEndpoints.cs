@@ -32,6 +32,7 @@ public static class RentalEndpoints
                 Template = template,
                 Node = node,
                 Status = RentalStatus.Queued,
+                EulaAcceptedAt = template.RequiresEula ? DateTime.UtcNow : null,
             };
             db.Rentals.Add(rental);
             db.RentalJobs.Add(new RentalJob { Rental = rental, Action = RentalAction.Provision });
