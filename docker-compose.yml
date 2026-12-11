@@ -142,6 +142,7 @@ services:
       Pelican__Url: ${PELICAN_URL:-http://panel:80}
       # Leave empty -> dry-run (synthetic servers, no panel calls).
       Pelican__ApplicationKey: ${PELICAN_API_KEY:-}
+      Pelican__ClientKey: ${PELICAN_CLIENT_KEY:-}
       Pelican__OwnerUserId: ${PELICAN_OWNER_USER_ID:-0}
     ports:
       - "127.0.0.1:7035:8080"

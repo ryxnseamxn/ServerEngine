@@ -16,6 +16,7 @@ var connStr = builder.Configuration.GetConnectionString("Provisioner")
 builder.Services.AddProvisionerData(connStr);
 builder.Services.AddSingleton(builder.Configuration.GetSection("Pelican").Get<PelicanOptions>() ?? new PelicanOptions());
 builder.Services.AddHttpClient<IPelicanClient, PelicanApplicationClient>();
+builder.Services.AddHttpClient<PelicanPowerClient>();
 builder.Services.AddSingleton<RentalProcessor>();
 builder.Services.AddSingleton<JobSignal>();
 builder.Services.AddHostedService<JobProcessor>();

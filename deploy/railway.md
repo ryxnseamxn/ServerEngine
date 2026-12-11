@@ -90,6 +90,12 @@ installer is public until you finish it.
    ```
    Until this is set the app runs in dry-run mode.
 
+   Start, stop and restart use Pelican's client API, which needs a client key of the user that owns the servers
+   (`Pelican__OwnerUserId`). Signed in to the panel as that user, create one under your profile's API keys, then:
+   ```sh
+   railway variables --service app --set "Pelican__ClientKey=<client key>"
+   ```
+
 After that, pushes to the default branch redeploy. Change infrastructure by editing `railway.ts`, then
 `railway config plan` and `railway config apply`.
 

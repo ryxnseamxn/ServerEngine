@@ -148,6 +148,7 @@ export default defineRailway(() => {
       Zitadel__ClientSecret: preserve(), // BFF is a confidential client: code flow + secret + PKCE
       Pelican__Url: 'http://${{panel.RAILWAY_PRIVATE_DOMAIN}}:80',
       Pelican__ApplicationKey: preserve(), // empty = dry-run (no panel calls)
+      Pelican__ClientKey: preserve(), // client API key of the owner user; needed for start/stop/restart
       Pelican__OwnerUserId: '1',
     },
   });

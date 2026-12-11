@@ -199,12 +199,6 @@ public class PelicanApplicationClient(
         return _dryAllocations;
     }
 
-    public Task SuspendServerAsync(int serverId, CancellationToken ct = default) =>
-        PostLifecycleAsync("/suspend", serverId, ct);
-
-    public Task UnsuspendServerAsync(int serverId, CancellationToken ct = default) =>
-        PostLifecycleAsync("/unsuspend", serverId, ct);
-
     public Task ReinstallServerAsync(int serverId, CancellationToken ct = default) =>
         PostLifecycleAsync("/reinstall", serverId, ct);
 

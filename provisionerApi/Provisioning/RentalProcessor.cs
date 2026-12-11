@@ -8,8 +8,8 @@ namespace ProvisionerApi.Provisioning;
 
 /// <summary>Applies provisioning/lifecycle to a rental against the Pelican panel.</summary>
 public class RentalProcessor(
-    IDbContextFactory<AppDbContext> dbFactory, IPelicanClient pelican, PelicanOptions options,
-    ILogger<RentalProcessor> logger)
+    IDbContextFactory<AppDbContext> dbFactory, IPelicanClient pelican, PelicanPowerClient power,
+    PelicanOptions options, ILogger<RentalProcessor> logger)
 {
     public async Task ProvisionAsync(int rentalId, CancellationToken ct)
     {
@@ -80,16 +80,15 @@ public class RentalProcessor(
         switch (action)
         {
             case RentalAction.Start:
-                await pelican.UnsuspendServerAsync(serverId, ct);
+                await SendPowerAsync(serverId, PowerSignal.Start, ct);
                 rental.Status = RentalStatus.Running;
                 break;
             case RentalAction.Stop:
-                await pelican.SuspendServerAsync(serverId, ct);
+                await SendPowerAsync(serverId, PowerSignal.Stop, ct);
                 rental.Status = RentalStatus.Stopped;
                 break;
             case RentalAction.Restart:
-                await pelican.SuspendServerAsync(serverId, ct);
-                await pelican.UnsuspendServerAsync(serverId, ct);
+                await SendPowerAsync(serverId, PowerSignal.Restart, ct);
                 rental.Status = RentalStatus.Running;
                 break;
             case RentalAction.Reinstall:
@@ -108,6 +107,12 @@ public class RentalProcessor(
 
         await db.SaveChangesAsync(ct);
         logger.LogInformation("rental {RentalId} {Action} -> {Status}", rental.Id, action, rental.Status);
+    }
+
+    private async Task SendPowerAsync(int serverId, PowerSignal signal, CancellationToken ct)
+    {
+        var server = await pelican.GetServerAsync(serverId, ct);
+        await power.SendAsync(server.Uuid, signal, ct);
     }
 
     private static void MarkDeleted(Rental rental)
