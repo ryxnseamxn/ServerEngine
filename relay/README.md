@@ -53,6 +53,30 @@ creates an orphan forwards file pointing at a dead address. Delete that file and
 The node config routes all of its traffic through the relay (`AllowedIPs = 0.0.0.0/0`), so game servers see
 players' real IPs. The node's private key is printed once and not stored on the relay.
 
+## Wings proxy
+
+The panel and players' browsers reach each node's wings API and console through Caddy on the relay:
+`https://n<i>.<NODES_DOMAIN>` (TCP 443) is proxied to `10.66.0.<i>:8080` over the tunnel. One wildcard
+certificate covers every node, issued through Cloudflare DNS, so no port 80 is needed.
+
+1. In Cloudflare, add a **DNS-only** (grey cloud) `A` record `*.nodes` pointing at the relay. Cloudflare's own
+   certificates don't cover two-level wildcards, so a proxied record breaks TLS.
+2. Create an API token from the "Edit zone DNS" template, scoped to the zone, and save it on the relay without
+   it showing on screen:
+   ```sh
+   install -d -m 700 /etc/caddy && read -rs CF && printf 'CLOUDFLARE_API_TOKEN=%s\n' "$CF" > /etc/caddy/cloudflare.env && unset CF
+   ```
+3. Run [`setup-proxy.sh`](setup-proxy.sh) as root:
+   ```sh
+   NODES_DOMAIN=nodes.example.com bash setup-proxy.sh
+   ```
+
+In Pelican, a node at `10.66.0.<i>` uses FQDN `n<i>.<NODES_DOMAIN>`, SSL, **Behind Proxy**, daemon port 443.
+Wings itself listens on plain HTTP 8080 inside the tunnel. `n1` is the relay and always answers 404, and nodes
+still can't reach the relay, so one node can't reach another's wings through the proxy.
+
+SFTP (wings port 2022) isn't proxied. SSH has no hostname to route on, so it would need a relay port per node.
+
 ## Not done yet
 
 - Hostname routing for Minecraft (mc-router) so every customer can share port 25565.
