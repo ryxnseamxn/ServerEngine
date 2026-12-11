@@ -67,7 +67,15 @@ public class RentalProcessor(
             ?? throw new InvalidOperationException($"rental {rentalId} not found");
 
         if (rental.PelicanServerId is not { } serverId)
-            throw new InvalidOperationException($"rental {rentalId} has no pelican server to control");
+        {
+            if (action != RentalAction.Delete)
+                throw new InvalidOperationException($"rental {rentalId} has no pelican server to control");
+            // Provisioning failed before Pelican created a server, so only our record needs deleting.
+            MarkDeleted(rental);
+            await db.SaveChangesAsync(ct);
+            logger.LogInformation("rental {RentalId} deleted (it never had a pelican server)", rental.Id);
+            return;
+        }
 
         switch (action)
         {
@@ -92,8 +100,7 @@ public class RentalProcessor(
                 rental.Status = RentalStatus.Deleting;
                 await db.SaveChangesAsync(ct);
                 await pelican.DeleteServerAsync(serverId, ct);
-                rental.Status = RentalStatus.Deleted;
-                rental.Address = null;
+                MarkDeleted(rental);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(action), action, null);
@@ -101,6 +108,12 @@ public class RentalProcessor(
 
         await db.SaveChangesAsync(ct);
         logger.LogInformation("rental {RentalId} {Action} -> {Status}", rental.Id, action, rental.Status);
+    }
+
+    private static void MarkDeleted(Rental rental)
+    {
+        rental.Status = RentalStatus.Deleted;
+        rental.Address = null;
     }
 
     public async Task MarkErrorAsync(int rentalId, string error, CancellationToken ct)
