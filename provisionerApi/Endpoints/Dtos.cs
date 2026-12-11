@@ -6,12 +6,12 @@ namespace ProvisionerApi.Endpoints;
 public record TemplateDto(
     int Id, string Name, string Game, int PelicanEggId, string DockerImage,
     string? Startup, Dictionary<string, string> Env,
-    int MemoryMB, int DiskMB, int CpuPercent, bool IsActive);
+    int MemoryMB, int DiskMB, int CpuPercent, bool IsActive, bool RequiresEula);
 
 public record TemplateWriteRequest(
     string Name, string Game, int PelicanEggId, string DockerImage,
     string? Startup, Dictionary<string, string>? Env,
-    int? MemoryMB, int? DiskMB, int? CpuPercent, bool? IsActive);
+    int? MemoryMB, int? DiskMB, int? CpuPercent, bool? IsActive, bool? RequiresEula);
 
 public record NodeDto(
     int Id, string Name, string Pool, int? PelicanNodeId, string State,
@@ -26,7 +26,7 @@ public record RentalDto(
     int? PelicanServerId, string? Address, string? Error,
     DateTime CreatedAt, DateTime UpdatedAt);
 
-public record RentalCreateRequest(int TemplateId, int NodeId);
+public record RentalCreateRequest(int TemplateId, int NodeId, bool AcceptEula = false);
 
 public record RentalActionRequest(string Action);
 
@@ -38,7 +38,7 @@ public static class Mapping
             ? new Dictionary<string, string>()
             : JsonSerializer.Deserialize<Dictionary<string, string>>(t.EnvVarsJson)
               ?? new Dictionary<string, string>(),
-        t.MemoryMB, t.DiskMB, t.CpuPercent, t.IsActive);
+        t.MemoryMB, t.DiskMB, t.CpuPercent, t.IsActive, t.RequiresEula);
 
     public static NodeDto ToDto(this Node n) => new(
         n.Id, n.Name, n.Pool, n.PelicanNodeId, n.State,

@@ -22,6 +22,7 @@ export type Template = {
   diskMB: number;
   cpuPercent: number;
   isActive: boolean;
+  requiresEula: boolean;
 };
 
 export type Node = {

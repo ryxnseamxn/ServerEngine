@@ -28,12 +28,14 @@ export function TemplateForm({
       <TextField id="tpl-cpu" label="CPU (%)" type="number" value={draft.cpuPercent} onChange={set("cpuPercent")}
         hint="100 = one full core." />
       <TextField id="tpl-startup" label="Startup command" value={draft.startup} onChange={set("startup")}
-        hint="Blank uses the egg's default." />
+        hint="Blank uses the egg's default. For Paper/Spigot with the EULA box ticked, add -Dcom.mojang.eula.agree=true." />
       <div className="md:col-span-2">
         <TextAreaField id="tpl-env" label="Environment" value={draft.env} onChange={set("env")}
           hint="One KEY=value per line; must cover the egg's required variables." />
         <CheckboxField id="tpl-active" label="Active (offered to renters)" checked={draft.isActive}
           onChange={(isActive) => setDraft({ ...draft, isActive })} />
+        <CheckboxField id="tpl-eula" label="Renters must accept the Minecraft EULA" checked={draft.requiresEula}
+          onChange={(requiresEula) => setDraft({ ...draft, requiresEula })} />
       </div>
       <div className="md:col-span-2">
         <EditorActions submitLabel={submitLabel} onSubmit={() => onSubmit(draft)} onCancel={onCancel} />

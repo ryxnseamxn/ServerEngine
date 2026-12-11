@@ -13,5 +13,7 @@ public class Template
     public int DiskMB { get; set; } = 10240;
     public int CpuPercent { get; set; } = 100;
     public bool IsActive { get; set; } = true;
+    /// <summary>Renters must accept the game's EULA (e.g. Minecraft's) before a server is created.</summary>
+    public bool RequiresEula { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

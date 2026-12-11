@@ -214,6 +214,9 @@ namespace provisionerCore.Migrations
                     b.Property<int>("PelicanEggId")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("RequiresEula")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Startup")
                         .HasMaxLength(1024)
                         .HasColumnType("character varying(1024)");

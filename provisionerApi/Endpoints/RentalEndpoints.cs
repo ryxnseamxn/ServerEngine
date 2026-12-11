@@ -19,6 +19,8 @@ public static class RentalEndpoints
             var template = await db.Templates.FindAsync([req.TemplateId], ct);
             if (template is null || !template.IsActive)
                 return Results.NotFound($"Template {req.TemplateId} not found or inactive");
+            if (template.RequiresEula && !req.AcceptEula)
+                return Results.BadRequest("Accept the EULA to rent this server.");
 
             var node = await db.Nodes.FindAsync([req.NodeId], ct);
             if (node is null)

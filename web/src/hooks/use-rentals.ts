@@ -39,8 +39,8 @@ export function useRentals() {
   );
 
   const create = useCallback(
-    async (templateId: number, nodeId: number) => {
-      await apiPost("/api/rentals", { templateId, nodeId });
+    async (templateId: number, nodeId: number, acceptEula: boolean) => {
+      await apiPost("/api/rentals", { templateId, nodeId, acceptEula });
       await refresh();
     },
     [refresh],

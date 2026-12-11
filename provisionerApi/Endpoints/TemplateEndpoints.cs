@@ -33,6 +33,7 @@ public static class TemplateEndpoints
                 DiskMB = req.DiskMB ?? 10240,
                 CpuPercent = req.CpuPercent ?? 100,
                 IsActive = req.IsActive ?? true,
+                RequiresEula = req.RequiresEula ?? false,
             };
             db.Templates.Add(template);
             await db.SaveChangesAsync(ct);
@@ -54,6 +55,7 @@ public static class TemplateEndpoints
             if (req.DiskMB is not null) t.DiskMB = req.DiskMB.Value;
             if (req.CpuPercent is not null) t.CpuPercent = req.CpuPercent.Value;
             if (req.IsActive is not null) t.IsActive = req.IsActive.Value;
+            if (req.RequiresEula is not null) t.RequiresEula = req.RequiresEula.Value;
 
             await db.SaveChangesAsync(ct);
             return Results.Ok(t.ToDto());

@@ -13,6 +13,7 @@ export type TemplateDraft = {
   diskMB: string;
   cpuPercent: string;
   isActive: boolean;
+  requiresEula: boolean;
 };
 
 export type NodeDraft = {
@@ -36,6 +37,7 @@ export const EMPTY_TEMPLATE_DRAFT: TemplateDraft = {
   diskMB: "10240",
   cpuPercent: "100",
   isActive: true,
+  requiresEula: false,
 };
 
 export const EMPTY_NODE_DRAFT: NodeDraft = {
@@ -83,6 +85,7 @@ export function templateRequest(d: TemplateDraft) {
     diskMB: wholeNumber("Disk", d.diskMB),
     cpuPercent: wholeNumber("CPU", d.cpuPercent),
     isActive: d.isActive,
+    requiresEula: d.requiresEula,
   };
 }
 

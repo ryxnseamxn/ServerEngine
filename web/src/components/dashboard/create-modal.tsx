@@ -14,10 +14,11 @@ export function CreateModal({
   templates: Template[] | null;
   nodes: Node[] | null;
   onClose: () => void;
-  onCreate: (templateId: number, nodeId: number) => Promise<void>;
+  onCreate: (templateId: number, nodeId: number, acceptEula: boolean) => Promise<void>;
 }) {
   const [templateId, setTemplateId] = useState<number | null>(null);
   const [nodeId, setNodeId] = useState<number | null>(null);
+  const [isEulaAccepted, setIsEulaAccepted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -26,6 +27,12 @@ export function CreateModal({
   // Default to the first option until the user picks one.
   const selectedTemplate = templates?.find((t) => t.id === templateId) ?? templates?.[0];
   const selectedNode = nodes?.find((n) => n.id === nodeId) ?? nodes?.[0];
+  const isEulaMissing = Boolean(selectedTemplate?.requiresEula) && !isEulaAccepted;
+
+  const chooseTemplate = (id: number) => {
+    setTemplateId(id);
+    setIsEulaAccepted(false);
+  };
 
   const submit = async () => {
     if (!selectedTemplate || !selectedNode) {
@@ -35,7 +42,7 @@ export function CreateModal({
     setIsSubmitting(true);
     setError(null);
     try {
-      await onCreate(selectedTemplate.id, selectedNode.id);
+      await onCreate(selectedTemplate.id, selectedNode.id, isEulaAccepted);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Create failed.");
@@ -75,7 +82,7 @@ export function CreateModal({
           <select
             id="rental-template"
             value={selectedTemplate?.id ?? ""}
-            onChange={(e) => setTemplateId(Number(e.target.value))}
+            onChange={(e) => chooseTemplate(Number(e.target.value))}
           >
             {templates === null ? <option value="">Loading…</option> : null}
             {templates?.length === 0 ? <option value="">No active templates</option> : null}
@@ -110,6 +117,22 @@ export function CreateModal({
           <span className="hint">The allocation is chosen automatically from the node&apos;s free ports.</span>
         </div>
 
+        {selectedTemplate?.requiresEula ? (
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={isEulaAccepted}
+              onChange={(e) => setIsEulaAccepted(e.target.checked)}
+            />
+            <span>
+              I accept the{" "}
+              <a href="https://www.minecraft.net/eula" target="_blank" rel="noreferrer" className="underline">
+                Minecraft EULA
+              </a>
+            </span>
+          </label>
+        ) : null}
+
         <footer className="mt-6 flex justify-end gap-3">
           <button type="button" className="btn btn-alt" onClick={onClose}>
             Cancel
@@ -117,7 +140,7 @@ export function CreateModal({
           <button
             type="button"
             className="btn btn-red"
-            disabled={isSubmitting || !selectedTemplate || !selectedNode}
+            disabled={isSubmitting || !selectedTemplate || !selectedNode || isEulaMissing}
             onClick={() => void submit()}
           >
             <FontAwesomeIcon icon={faDragon} />
