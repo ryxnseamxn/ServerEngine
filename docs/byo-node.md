@@ -1,6 +1,7 @@
 # Bring-your-own node (Windows)
 
-Status: design draft and early benchmarks (2026-11-26). Nothing here is built yet.
+Status: design draft, early benchmarks (2026-11-26), and a hand-built Windows VM node that players reached
+through the relay (2026-12-11, see "Windows VM test" below). The installer, agent and pairing aren't built yet.
 
 ## Goal
 
@@ -119,8 +120,8 @@ docker cp docs/bench/. gvbench:/
 ```
 
 Still to test:
-- UDP through QEMU networking plus the WireGuard relay (TCP through the relay works, see "Relay test" below).
-- Starting the VM at boot as a Windows service with no user logged in.
+- Starting the VM at boot as a Windows service with no user logged in. A SYSTEM scheduled task started on demand
+  works (see "Windows VM test"); start-at-boot doesn't have a test yet.
 - Wings itself running with `runsc` as the default runtime (logs, stats, console attach).
 
 ## Relay test (2026-11-28)
@@ -184,6 +185,141 @@ Takeaways for the product:
 Not covered yet:
 - Other UDP games (e.g. Valheim). Bedrock via Geyser covers the UDP path itself.
 - Latency and throughput through the relay, and MTU under real play.
-- The node running inside the QEMU VM on Windows instead of a Mac.
 - Hostname routing (mc-router) so customers can share port 25565.
 - Peers and forwards driven by the API instead of `relay-add-node`.
+
+## Windows VM test (2026-12-11)
+
+The same game test as the relay test, with the node now a Linux VM on a Windows PC behind the Windows-side
+egress firewall (isolation layer 3).
+
+Setup:
+- **Host:** Windows 11 Pro (build 26300), i5-14600KF, 64 GB RAM, Wi-Fi on a home network. Windows Hypervisor
+  Platform on, Hyper-V off. QEMU from `C:\Program Files\qemu`.
+- **Egress firewall:** four outbound Block rules on `qemu-system-x86_64.exe` ("ServerEngine VM: ..."). Together
+  they leave only UDP 51820 to the relay and block all IPv6.
+- **VM:** Ubuntu 24.04 cloud image (checksum verified) under a qcow2 overlay, 40 GB disk, 4 vCPU, 8 GB RAM,
+  `-accel whpx -machine q35` (QEMU 11.1), user-mode networking with SSH forwarded to `127.0.0.1:2222` on
+  the host, no display, serial console to a file. A cloud-init seed ISO adds one user with an SSH key and no password.
+- **Started by** a scheduled task running as SYSTEM, so it outlives the SSH session that started it.
+- **Relay:** `relay-add-node win-test tcp:25565 udp:19132 tcp:19132 udp:19133`.
+- **Server:** Paper 26.3 build 273 on OpenJDK 25, with Geyser and Floodgate configured as in the relay test
+  (`transport: both`, `webrtc-port: 19133`, `advertise-addresses: ["<relay IP>"]`, `auth-type: floodgate`).
+
+Results:
+
+| Check | Result |
+|---|---|
+| VM can't reach anything but the relay's WireGuard port | Pass. DNS, apt and direct IPs all fail until the tunnel is up |
+| Tunnel up with no packages installed (see below) | Pass |
+| VM egress leaves via the relay (`curl ifconfig.me` shows the relay IP) | Pass |
+| 1380-byte packets with DF set through QEMU NAT and the tunnel | Pass, no fragmentation |
+| Round trip, VM to relay | ~45 ms, 0% loss |
+| Java join from the home network | Pass |
+| Bedrock join via Geyser from home Wi-Fi and from cellular | Pass |
+| Paper sees players' real public IPs, not `10.66.0.1` | Pass, for home and cellular |
+
+### Findings
+
+**The tunnel has to come up before anything else.** With the egress firewall on, cloud-init's `apt` calls (and
+everything else) time out, so the first boot took about 9 minutes and `wireguard-tools` never installed. The
+Ubuntu kernel has WireGuard built in, and systemd-networkd can configure it with no extra packages:
+
+```ini
+# /etc/systemd/network/90-wg0.netdev
+[NetDev]
+Name=wg0
+Kind=wireguard
+MTUBytes=1380
+
+[WireGuard]
+# root:systemd-network, mode 0640
+PrivateKeyFile=/etc/systemd/network/wg0.key
+
+[WireGuardPeer]
+PublicKey=<relay public key>
+Endpoint=<relay IP>:51820
+AllowedIPs=0.0.0.0/0
+PersistentKeepalive=25
+
+# /etc/systemd/network/90-wg0.network
+[Match]
+Name=wg0
+
+[Network]
+Address=10.66.0.<n>/24
+DNS=1.1.1.1
+Domains=~.
+
+[Route]
+Destination=0.0.0.0/1
+
+[Route]
+Destination=128.0.0.0/1
+
+# /etc/systemd/network/10-netplan-enp0s2.network.d/50-relay.conf
+# Only the WireGuard endpoint goes out through QEMU NAT.
+[Route]
+Destination=<relay IP>/32
+Gateway=10.0.2.2
+
+[DHCPv4]
+UseDNS=no
+
+[DHCPv6]
+UseDNS=no
+
+[IPv6AcceptRA]
+UseDNS=no
+```
+
+The two `/1` routes beat the DHCP default route without removing it, and the `/32` keeps the encrypted packets
+on QEMU's NAT. The real VM image should ship with this in place, and with every package it needs baked in, so its
+first boot never needs the internet before the tunnel is up. The agent then only has to drop in the key and the
+node's address from pairing.
+
+**QEMU user-mode networking is good enough.** It carried UDP and TCP game traffic and full-size tunnel packets.
+Inbound connections don't need QEMU port forwards, since they arrive over the tunnel the VM itself started.
+
+**Don't use `kernel-irqchip=off` with WHPX.** It's an old workaround that makes QEMU emulate the interrupt
+controller itself. The first VM ran it for an hour without trouble, but once Docker and wings were running, systemd
+(PID 1) segfaulted and the kernel panicked 4 minutes after boot, and a `system_reset` then hung at "Bringing up
+secondary CPUs". With the flag removed, QEMU 11.1 boots in under a minute and the guest picks up Hyper-V's
+enlightenments (`Hyper-V: LAPIC Timer Frequency`). Long-run stability under WHPX still needs its own soak test.
+
+**Docker needs an explicit bridge subnet.** The tunnel's `0.0.0.0/1` + `128.0.0.0/1` routes overlap every private
+range, so Docker refuses to start ("all predefined address pools have been fully subnetted"). Set it in
+`/etc/docker/daemon.json`, along with the tunnel MTU:
+
+```json
+{"bip": "172.17.0.1/16", "mtu": 1380}
+```
+
+Wings' own network already uses an explicit subnet. Set its `docker.network.network_mtu` to 1380 as well.
+
+**Other notes:**
+- QEMU prints `host doesn't support requested feature: ... svm` on Intel CPUs. It's an AMD-only flag and harmless.
+- `Win32_Processor.VirtualizationFirmwareEnabled` reads `False` once a hypervisor is running. Preflight checks
+  must not treat that as "virtualization disabled in BIOS". Check `Win32_ComputerSystem.HypervisorPresent` too.
+- The host went to sleep mid-test and dropped off the network. A node must keep the PC awake while hosting. The
+  installer or tray app should handle that (e.g. `SetThreadExecutionState`, or a power plan with AC standby off).
+- `windows.local` (mDNS) worked from a Mac on the same network but dropped out once while the PC was asleep.
+
+### End to end through the app
+
+The VM then ran Docker 29 and wings v1.0.0 as Pelican node 1. FQDN `n2.nodes.<domain>`, behind proxy on 443, reached
+through the relay's Caddy proxy ([`relay/setup-proxy.sh`](../relay/setup-proxy.sh)), with one allocation
+`0.0.0.0:25565` aliased to the relay IP. A Paper rental from the OwnBase dashboard was created by the panel, installed
+by wings, and reachable from outside at the relay IP.
+
+- **New panels have no eggs.** `POST /api/application/eggs/import` accepts an egg's YAML as the raw request body
+  (`Content-Type: application/yaml`). A multipart upload is rejected.
+- **Minecraft eggs need the EULA accepted.** The panel asks in its console, and OwnBase didn't, so the first server
+  exited right after starting.
+
+Not covered yet:
+- gVisor as Docker's default runtime under wings.
+- SFTP to the node (wings port 2022 isn't forwarded).
+- Starting the VM at boot with no one logged in.
+- A soak test: hours of uptime with a loaded server under WHPX.
+- Throughput and long-session stability through QEMU NAT and the tunnel.
