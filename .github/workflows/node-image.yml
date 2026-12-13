@@ -17,6 +17,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libguestfs-tools qemu-utils
+          # passt can't start on the runner; without it libguestfs falls back to QEMU's user networking.
+          sudo apt-get remove -y passt
+          command -v virt-customize
           # libguestfs boots the host kernel, which Ubuntu ships readable by root only.
           sudo chmod 0644 /boot/vmlinuz-*
 
