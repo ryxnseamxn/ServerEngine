@@ -29,8 +29,7 @@ qemu-img create -q -f qcow2 -F qcow2 -b "$work/base.img" "$work/node.qcow2" "$DI
 rootfs_paths=$(cd "$here/rootfs" && find etc | tr '\n' ' ')
 
 virt-customize -a "$work/node.qcow2" --network \
-  --run-command 'apt-get update' \
-  --install docker.io \
+  --run-command "$(cat "$here/install-packages.sh")" \
   --run-command 'apt-get purge -y --auto-remove unattended-upgrades snapd' \
   --copy-in "$here/rootfs/etc:/" \
   --run-command "cd / && chown root:root $rootfs_paths" \
@@ -40,6 +39,7 @@ virt-customize -a "$work/node.qcow2" --network \
   --run-command 'systemctl mask apt-daily.timer apt-daily-upgrade.timer' \
   --run-command 'update-grub' \
   --run-command 'apt-get clean' \
+  --link /run/systemd/resolve/stub-resolv.conf:/etc/resolv.conf \
   --truncate /etc/machine-id
 
 qemu-img convert -O qcow2 -c "$work/node.qcow2" "$out/ownbase-node.qcow2"
