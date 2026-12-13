@@ -1,0 +1,36 @@
+name: Node VM image
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["node/image/**", ".github/workflows/node-image.yml"]
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libguestfs-tools qemu-utils
+          # libguestfs boots the host kernel, which Ubuntu ships readable by root only.
+          sudo chmod 0644 /boot/vmlinuz-*
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Build
+        run: bash node/image/build.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ownbase-node
+          path: node/image/out/
+          compression-level: 0

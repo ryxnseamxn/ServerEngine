@@ -68,3 +68,4 @@ provisionerApi/wwwroot/
 
 # Railway IaC tooling
 .railway/node_modules/
+node/image/out/

@@ -1,0 +1,9 @@
+# The host-side NAT: QEMU user networking or the Hyper-V "ownbase" switch, both 10.0.2.0/24 with the host at .2.
+# No default route here: everything except the relay goes through wg0, which the node seed configures.
+[Match]
+Driver=virtio_net hv_netvsc
+
+[Network]
+Address=10.0.2.15/24
+LinkLocalAddressing=no
+IPv6AcceptRA=no

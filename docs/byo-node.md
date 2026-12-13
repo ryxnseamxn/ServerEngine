@@ -13,7 +13,7 @@ be one installer with no Linux, Docker or router knowledge required.
 
 ```
 Players ──► Relay (Bluehost VPS, public IP) ══WireGuard══► Customer PC
-                                                          └─ isolated Linux VM (QEMU + WHPX)
+                                                          └─ isolated Linux VM (Hyper-V)
                                                              ├─ Docker Engine (default runtime: gVisor)
                                                              ├─ wings
                                                              └─ node agent (pairing, tunnel, updates)
@@ -27,16 +27,20 @@ Players ──► Relay (Bluehost VPS, public IP) ══WireGuard══► Custo
   - Its region: extra distance adds latency for players.
 - **VM, not WSL2.** WSL is built to integrate with Windows. Root inside a WSL distro can likely re-mount
   `C:` (`mount -t drvfs`) even with automount off, so verify that before trusting WSL. A dedicated VM has no
-  shared folders, clipboard or guest integration. QEMU with the Windows Hypervisor Platform (WHPX) also
-  works on Windows Home, where Hyper-V is unavailable, so there is a single backend to maintain.
+  shared folders, clipboard or guest integration.
+- **Hypervisor: undecided.** Hyper-V is proven but needs Windows Pro. QEMU with the Windows Hypervisor Platform
+  (WHPX) also covers Windows Home; its crashes traced to CET and stop with CET off in the guest (11.5 hours clean under load)
+  (see [Hypervisor: QEMU+WHPX vs Hyper-V](#hypervisor-qemuwhpx-vs-hyper-v)). The isolation and installer sections
+  below describe the Hyper-V variant.
 
 ## Isolation layers
 
 1. **gVisor (`runsc`)** as Docker's default runtime inside the VM. Wings doesn't need to know. A container
    escape has to beat gVisor, then the VM.
 2. **VM boundary:** fixed-size disk, hard memory and CPU caps set from the Windows side.
-3. **Egress only to the relay.** Windows-side firewall rules (not rules in the VM, which root can undo)
-   allow only the relay's WireGuard endpoint, so the VM can't reach the home LAN or the internet directly.
+3. **Egress only to the relay.** Extended ACLs on the VM's Hyper-V switch port (not rules in the VM, which
+   root can undo) allow only the relay's WireGuard endpoint, so the VM can't reach the home LAN or the internet
+   directly.
 4. **Don't trust our own control plane.** The agent runs only allow-listed images pinned by digest, and it
    verifies signed agent and VM-image updates. A compromised panel must not mean code execution on every
    customer PC.
@@ -49,10 +53,11 @@ gaming, ISP terms of service, and our ToS/liability still need handling.
 ## Installer UX
 
 1. Download and run the signed `Setup.exe`. The UAC prompt appears once.
-2. Preflight: virtualization is enabled in the BIOS, enough RAM and disk are free. Failures show plain-language help.
+2. Preflight: Windows Pro or better, virtualization is enabled in the BIOS, enough RAM and disk are free.
+   Failures show plain-language help.
 3. Silent install:
-   - Enable the Windows Hypervisor Platform feature.
-   - Install QEMU and the VM image (~300–500 MB).
+   - Enable the Hyper-V feature.
+   - Install the VM image (~300–500 MB) and create the VM, its internal switch, NAT and port ACLs.
    - Register a Windows service that starts the VM at boot.
 4. Reboot, only if the hypervisor feature wasn't already on. Setup resumes after the reboot.
 5. Pairing: the browser opens to the site, "Approve this PC?", one click (device-code style).
@@ -61,7 +66,7 @@ gaming, ISP terms of service, and our ToS/liability still need handling.
 Build pieces:
 - **Installer:** Inno Setup or WiX.
 - **Windows service and tray app:** .NET.
-- **VM image:** built in CI from a Dockerfile.
+- **VM image:** [`node/image/build.sh`](../node/image/build.sh), a pinned Ubuntu cloud image customized with `virt-customize`; to run in CI.
 - **API:** pairing endpoints, a node-agent token, and per-node WireGuard config.
 
 Hoops that can't be removed: admin rights, sometimes one reboot, and BIOS virtualization (detect and guide).
@@ -82,7 +87,7 @@ Setup:
   customer VM too).
 - Scripts in [`bench/`](bench/).
 
-Treat these as relative numbers. Production is x86 under QEMU+WHPX, so re-run them there.
+Treat these as relative numbers. Production is x86 under Hyper-V, so re-run them there.
 
 ### Network (game-side endpoint under each runtime, load generator under runc; 2 runs each)
 
@@ -285,7 +290,7 @@ Inbound connections don't need QEMU port forwards, since they arrive over the tu
 controller itself. The first VM ran it for an hour without trouble, but once Docker and wings were running, systemd
 (PID 1) segfaulted and the kernel panicked 4 minutes after boot, and a `system_reset` then hung at "Bringing up
 secondary CPUs". With the flag removed, QEMU 11.1 boots in under a minute and the guest picks up Hyper-V's
-enlightenments (`Hyper-V: LAPIC Timer Frequency`). Long-run stability under WHPX still needs its own soak test.
+enlightenments (`Hyper-V: LAPIC Timer Frequency`). It still crashed later; see the next section.
 
 **Docker needs an explicit bridge subnet.** The tunnel's `0.0.0.0/1` + `128.0.0.0/1` routes overlap every private
 range, so Docker refuses to start ("all predefined address pools have been fully subnetted"). Set it in
@@ -317,9 +322,60 @@ by wings, and reachable from outside at the relay IP.
 - **Minecraft eggs need the EULA accepted.** The panel asks in its console, and OwnBase didn't, so the first server
   exited right after starting.
 
+### Hypervisor: QEMU+WHPX vs Hyper-V
+
+**QEMU+WHPX crashes the guest.** systemd (PID 1) segfaulted and the kernel panicked ("Attempted to kill init!
+exitcode=0x0000008b") after 8, 51, 52 and 72 minutes of uptime. Load made it come sooner, but nothing reproduced it on
+demand: 35 minutes of container churn, 21 minutes of systemd spawns, and 31 minutes of spawns plus 6 MB/s downloads
+each passed. The host logged no machine-check errors or BSODs, and one crash happened with no Wi-Fi events at all.
+With the full Hyper-V role enabled, the same VM panicked 47 seconds into boot.
+
+**Hyper-V ran the same disk for 4 hours with no crash** (4 CPU, 8 GB static memory, Gen 2). Load: 1.13 million
+`systemd-run` spawns (3.5 to 5 times QEMU's rate), a Paper server, and downloads through the tunnel at 2 MB/s.
+
+**Root cause: CET shadow-stack state under WHPX.** Once the first fault reached the serial log, it read
+`systemd[1]: segfault at 7b3d7b5fffb8 ... error 44`. Page-fault error `0x44` is user + shadow-stack access
+(`X86_PF_SHSTK`, bit 6), and every crash's fault address ended in `...fffb8`. No guest process had shadow stacks
+enabled (`x86_Thread_features` empty in all 173 `/proc/*/status`), so the CPU enforced CET state the guest never set:
+it was corrupted outside the guest. systemd's own crash handler then faulted the same way until the kernel killed
+PID 1. QEMU forces the CET CPUID bits on whenever Hyper-V supports them; upstream removed that override on
+2026-12-08 (`632b0c71d3`, "do not override CET/IBT CPUID values … it causes instability on some systems").
+
+| QEMU setup (Hyper-V role on) | Result |
+|---|---|
+| 2026-08-11 snapshot (WHPX fixes up to then) | Panic 47 s into boot |
+| 2026-12-11 build (based on v11.2.0-rc3, without `632b0c71d3`) | Panic at 40 s idle, 9 min under load |
+| Same, `-accel whpx,hyperv=off` | Panic at 20 min |
+| Same, guest kernel booted with `nousershstk ibt=off` | No panic after 11.5 hours under load (1.64 million spawns, Paper running, downloads ~6 MB/s for 90 min then capped at 2 MB/s) |
+
+With CET off in the guest kernel, the CPU ignores the per-task CET state, so the corruption is harmless. The cost is
+CET exploit hardening inside the guest; Ubuntu 24.04 doesn't enable user shadow stacks for its own binaries anyway.
+A QEMU with `632b0c71d3` should also allow hiding CET from the guest via `-cpu` flags (untested).
+
+**Spawn rate isn't game performance.** `systemd-run` in a loop is a worst case for VM exits (cross-CPU wakeups,
+timers, interrupt controller work, which QEMU handles in user mode on Windows). A game server is mostly one process
+computing, which runs at native speed. Compare Paper tick times and packet rates before choosing on performance.
+
+**Ubuntu updated itself mid-test.** `unattended-upgrades` installed util-linux and dbus and restarted services,
+including the test load. Node images must not self-update; updates ship as tested image versions.
+
+Setup notes:
+- Convert with `qemu-img convert -O vhdx -o subformat=dynamic`, then `fsutil sparse setflag <file> 0`. Hyper-V
+  refuses sparse VHDX files.
+- Secure Boot needs `Set-VMFirmware -SecureBootTemplate MicrosoftUEFICertificateAuthority` for Ubuntu.
+- An internal switch with `New-NetNat` on `10.0.2.0/24` and the host at `10.0.2.2` keeps QEMU's addressing. The
+  guest matches the NIC with `[Match] Driver=hv_netvsc` and a static `10.0.2.15/24`, plus the same `/32` route to the
+  relay.
+- Isolation with `Add-VMNetworkAdapterExtendedAcl`: deny all both ways at weight 1, then allow outbound UDP to the
+  relay with `-RemotePort 51820`, and inbound from the relay with `-RemotePort 51820` (the guest's local port is
+  random). Weights must be unique per direction. Verified: the guest reaches nothing outside the tunnel.
+- SSH from the host: `netsh interface portproxy` from `127.0.0.1:2222` to `10.0.2.15:22`, plus an ACL allowing it.
+
 Not covered yet:
 - gVisor as Docker's default runtime under wings.
 - SFTP to the node (wings port 2022 isn't forwarded).
 - Starting the VM at boot with no one logged in.
-- A soak test: hours of uptime with a loaded server under WHPX.
-- Throughput and long-session stability through QEMU NAT and the tunnel.
+- Capturing the guest serial console under Hyper-V (COM1 named pipe) for crash diagnosis.
+- Kernel anti-cheat and gaming FPS with the full Hyper-V role on.
+- A QEMU build with `632b0c71d3`, and a multi-day soak on more than one PC.
+- Game performance (tick time, packet rate) under QEMU+WHPX vs Hyper-V.
