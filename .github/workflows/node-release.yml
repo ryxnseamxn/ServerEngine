@@ -71,8 +71,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $setup = "out\OwnBaseNodeSetup-${{ steps.meta.outputs.version }}.exe"
-          Get-FileHash $setup, "image\${{ steps.meta.outputs.image }}" -Algorithm SHA256 |
+          # The dashboard links to releases/latest/download/OwnBaseNodeSetup.exe, so every release carries that name too.
+          Copy-Item $setup out\OwnBaseNodeSetup.exe
+          Get-FileHash $setup, out\OwnBaseNodeSetup.exe, "image\${{ steps.meta.outputs.image }}" -Algorithm SHA256 |
             ForEach-Object { "{0}  {1}" -f $_.Hash.ToLower(), (Split-Path $_.Path -Leaf) } | Set-Content SHA256SUMS
-          gh release create '${{ github.ref_name }}' $setup "image\${{ steps.meta.outputs.image }}" SHA256SUMS `
-            --title "OwnBase node ${{ steps.meta.outputs.version }}" --prerelease `
+          gh release create '${{ github.ref_name }}' $setup out\OwnBaseNodeSetup.exe "image\${{ steps.meta.outputs.image }}" SHA256SUMS `
+            --title "OwnBase node ${{ steps.meta.outputs.version }}" --latest `
             --notes "Windows installer for an OwnBase node. Unsigned: Windows shows a SmartScreen warning."

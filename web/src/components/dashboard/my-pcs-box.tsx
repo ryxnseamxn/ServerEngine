@@ -2,6 +2,9 @@ import { useState } from "react";
 import { apiDelete } from "../../lib/api";
 import { Node } from "../../lib/framing";
 
+/** Always the newest node release (.github/workflows/node-release.yml uploads this name to every release). */
+const INSTALLER_URL = "https://github.com/ryxnseamxn/ServerEngine/releases/latest/download/OwnBaseNodeSetup.exe";
+
 /** The signed-in user's paired PCs, with what each shares and a way to unpair it. */
 export function MyPcsBox({ nodes, onUnpaired }: { nodes: Node[] | null; onUnpaired: (id: number) => void }) {
   const pcs = nodes?.filter((n) => n.isPaired) ?? [];
@@ -24,11 +27,16 @@ export function MyPcsBox({ nodes, onUnpaired }: { nodes: Node[] | null; onUnpair
 
   return (
     <section className="box">
-      <header>
+      <header className="flex items-center justify-between gap-3">
         <h3>Your PCs</h3>
+        <a className="btn btn-alt !px-3 !py-1 text-sm" href={INSTALLER_URL}>
+          Download for Windows
+        </a>
       </header>
       {pcs.length === 0 ? (
-        <p className="text-sm">No PCs yet. Install OwnBase on a PC and approve it to host your servers there.</p>
+        <p className="text-sm">
+          No PCs yet. Download OwnBase, install it on a Windows PC and approve it to host your servers there.
+        </p>
       ) : (
         <ul className="divided">
           {pcs.map((pc) => (

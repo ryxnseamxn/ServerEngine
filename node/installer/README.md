@@ -25,10 +25,11 @@ Uninstall stops and removes the service and the egress filters, then asks whethe
 ## Building
 
 `.github/workflows/node-release.yml` builds it when a `node-v<version>` tag is pushed, and publishes a GitHub release
-(prerelease) with the installer, the image and `SHA256SUMS`:
+with the installer (also as `OwnBaseNodeSetup.exe`, which the dashboard's "Download for Windows" links to through
+`releases/latest`), the image and `SHA256SUMS`:
 
 ```sh
-git tag node-v0.1.0 && git push origin node-v0.1.0
+git tag node-v0.1.3 && git push origin node-v0.1.3
 ```
 
 The installer isn't code-signed yet, so Windows SmartScreen warns before running it ("More info", "Run anyway").
