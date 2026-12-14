@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using ProvisionerApi.Auth;
 using ProvisionerApi.Endpoints;
+using ProvisionerApi.Pairing;
+using ProvisionerApi.Relay;
 using ProvisionerApi.Provisioning;
 using ProvisionerCore;
 using ProvisionerCore.Data;
@@ -17,6 +19,10 @@ builder.Services.AddProvisionerData(connStr);
 builder.Services.AddSingleton(builder.Configuration.GetSection("Pelican").Get<PelicanOptions>() ?? new PelicanOptions());
 builder.Services.AddHttpClient<IPelicanClient, PelicanApplicationClient>();
 builder.Services.AddHttpClient<PelicanPowerClient>();
+builder.Services.AddHttpClient<PelicanNodeClient>();
+builder.Services.Configure<RelayOptions>(builder.Configuration.GetSection(RelayOptions.Section));
+builder.Services.AddScoped<PairedNodeFactory>();
+builder.Services.AddPairingRateLimits();
 builder.Services.AddSingleton<RentalProcessor>();
 builder.Services.AddSingleton<JobSignal>();
 builder.Services.AddHostedService<JobProcessor>();
@@ -39,9 +45,12 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapHealthChecks("/health").AllowAnonymous();
 app.MapAuthEndpoints();
+app.MapPairingDeviceEndpoints();
+app.MapRelayEndpoints();
 
 var api = app.MapGroup("/api")
     .RequireAuthorization()
@@ -50,6 +59,7 @@ api.MapTemplateEndpoints();
 api.MapNodeEndpoints();
 api.MapRentalEndpoints();
 api.MapSystemEndpoints();
+api.MapPairingOwnerEndpoints();
 api.MapFallback(() => Results.NotFound());
 
 // Client-side routes load the SPA; real files and /api are matched first.

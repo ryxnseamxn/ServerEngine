@@ -23,35 +23,31 @@ What it sets up:
 |---|---|
 | WireGuard `wg0`, `10.66.0.1/24`, UDP 51820 | `/etc/wireguard/wg0.conf`, `wg-quick@wg0` |
 | Firewall: inbound SSH + WireGuard only, nodes isolated from each other and from the relay, NAT for node egress | `/etc/relay/firewall.nft`, `relay-firewall.service` |
-| Game-port forwards, one file per node | `/etc/relay/forwards.d/<node>.nft` |
+| Game-port forwards, written by `relay-agent` | `/etc/relay/forwards.d/50-agent.nft` |
 | fail2ban, unattended security upgrades | stock Ubuntu packages |
 | Optional key-only SSH (asked only if root has an authorized key) | `/etc/ssh/sshd_config.d/00-relay-hardening.conf` |
 
 ## Nodes
 
-```sh
-relay-add-node test-mc tcp:25565               # prints the node's WireGuard config
-relay-add-node test-valheim udp:2456-2458
-relay-remove-node test-mc
-```
+Paired nodes come from the OwnBase API (see [`docs/node-pairing.md`](../docs/node-pairing.md)). `relay-agent` polls
+`GET /api/relay/desired-state` every 5 seconds and makes the relay match it: one WireGuard peer per node and its
+block of public ports, forwarded for TCP and UDP. It checks the API's answer first: every address must be a node
+address in `10.66.0.0/24` and every port must be in `PORT_MIN`..`PORT_MAX` (30000-39999 by default), so a
+compromised API can't forward SSH or route anywhere but to nodes.
 
-### Adding a port to an existing node
-
-There's no helper for this. Append a rule to the node's forwards file and reload the firewall:
+Install it after `setup.sh`, with the token from the app's `Relay__AgentToken` on stdin:
 
 ```sh
-grep -h "udp dport 19132 " /etc/relay/forwards.d/*.nft   # must print nothing (port not taken)
-echo 'add rule ip relay_nat prerouting iifname "ens3" udp dport 19132 dnat to 10.66.0.2' \
-  >> /etc/relay/forwards.d/test-mc.nft                    # node's file and IP from `grep -A3 "node: test-mc" /etc/wireguard/wg0.conf`
-nft -c -f /etc/relay/firewall.nft && systemctl reload relay-firewall
+read -rs T && printf %s "$T" | API_URL=https://app.example.com bash setup-agent.sh; unset T
+journalctl -u relay-agent -f        # "applied: ..." on every change
 ```
 
-Check that the node still exists first (`grep "node: test-mc" /etc/wireguard/wg0.conf`). If it was removed, this
-creates an orphan forwards file pointing at a dead address. Delete that file and use `relay-add-node` with all the ports.
-`relay-remove-node` deletes the node's forwards file, including any ports added this way.
+It owns every `[Peer]` in `wg0.conf` and every file in `/etc/relay/forwards.d`, so peers and forwards added by hand
+are removed on its first run, and it deletes the old `relay-add-node` / `relay-remove-node` helpers. If the API is
+unreachable it keeps the current state.
 
 The node config routes all of its traffic through the relay (`AllowedIPs = 0.0.0.0/0`), so game servers see
-players' real IPs. The node's private key is printed once and not stored on the relay.
+players' real IPs. The node's private key never leaves its PC.
 
 ## Wings proxy
 
@@ -80,5 +76,4 @@ SFTP (wings port 2022) isn't proxied. SSH has no hostname to route on, so it wou
 ## Not done yet
 
 - Hostname routing for Minecraft (mc-router) so every customer can share port 25565.
-- Peers and forwards driven by the provisioner API instead of by hand.
 - Egress limits for nodes, and DDoS protection (Bluehost has no game-grade filtering).

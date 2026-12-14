@@ -5,7 +5,7 @@
 #
 # Safe to re-run: keeps the relay's keys and existing nodes.
 # Installs: WireGuard (wg0), an nftables firewall with game-port forwarding,
-# fail2ban, automatic security updates, and the relay-add-node / relay-remove-node helpers.
+# fail2ban and automatic security updates. Nodes are added by relay-agent (setup-agent.sh).
 set -euo pipefail
 
 WG_PORT="${WG_PORT:-51820}"
@@ -76,7 +76,7 @@ umask 022
 
 say "Firewall rules"
 [[ -e /etc/relay/forwards.d/00-placeholder.nft ]] || \
-  echo "# one file per node, written by relay-add-node" > /etc/relay/forwards.d/00-placeholder.nft
+  echo "# forwards are written here by relay-agent" > /etc/relay/forwards.d/00-placeholder.nft
 
 cat > /etc/relay/firewall.nft <<EOF
 #!/usr/sbin/nft -f
@@ -168,82 +168,6 @@ else
   systemctl start wg-quick@wg0
 fi
 
-say "Installing relay-add-node and relay-remove-node"
-cat > /usr/local/sbin/relay-add-node <<'EOF'
-#!/usr/bin/env bash
-# relay-add-node <name> [tcp:PORT[-PORT]] [udp:PORT[-PORT]] ...
-# Creates a node, forwards the listed public ports to it, and prints its WireGuard config.
-#   relay-add-node test-mc tcp:25565
-#   relay-add-node test-valheim udp:2456-2458
-set -euo pipefail
-die() { echo "error: $*" >&2; exit 1; }
-[[ $EUID -eq 0 ]] || die "run as root"
-. /etc/relay/env
-name=${1:-}; shift || true
-[[ $name =~ ^[a-z0-9-]{1,32}$ ]] || die "usage: relay-add-node <name: a-z 0-9 -> [tcp|udp:PORT[-PORT]] ..."
-conf=/etc/wireguard/wg0.conf
-grep -qx "# node: $name" "$conf" && die "node '$name' already exists"
-
-rules=()
-for spec in "$@"; do
-  proto=${spec%%:*}; ports=${spec#*:}
-  [[ $proto =~ ^(tcp|udp)$ && $ports =~ ^[0-9]{1,5}(-[0-9]{1,5})?$ ]] || die "bad port spec '$spec' (want tcp:25565 or udp:2456-2458)"
-  if grep -qs -- "$proto dport $ports " /etc/relay/forwards.d/*.nft; then die "$proto $ports is already forwarded to another node"; fi
-  rules+=("add rule ip relay_nat prerouting iifname \"$PUB_IF\" $proto dport $ports dnat to IP")
-done
-
-ip=""
-for i in $(seq 2 254); do
-  grep -q "AllowedIPs = $WG_SUBNET.$i/32" "$conf" || { ip=$WG_SUBNET.$i; break; }
-done
-[[ -n $ip ]] || die "no free addresses in $WG_SUBNET.0/24"
-
-priv=$(wg genkey); pub=$(wg pubkey <<<"$priv")
-printf '\n[Peer]\n# node: %s\nPublicKey = %s\nAllowedIPs = %s/32\n' "$name" "$pub" "$ip" >> "$conf"
-wg syncconf wg0 <(wg-quick strip wg0)
-
-{ echo "# node: $name ($ip)"; for r in "${rules[@]}"; do echo "${r/%IP/$ip}"; done; } > "/etc/relay/forwards.d/$name.nft"
-nft -f /etc/relay/firewall.nft
-
-cat <<CONF
-Node '$name' added at $ip. Its private key is not stored on the relay, so save this now.
-
------ WireGuard config for the node -----
-[Interface]
-PrivateKey = $priv
-Address = $ip/24
-DNS = 1.1.1.1
-MTU = 1380
-
-[Peer]
-PublicKey = $(cat /etc/wireguard/relay.pub)
-Endpoint = $PUB_IP:$WG_PORT
-AllowedIPs = 0.0.0.0/0
-PersistentKeepalive = 25
------------------------------------------
-Players connect to $PUB_IP on: ${*:-(no ports forwarded)}
-CONF
-EOF
-
-cat > /usr/local/sbin/relay-remove-node <<'EOF'
-#!/usr/bin/env bash
-# relay-remove-node <name>
-set -euo pipefail
-die() { echo "error: $*" >&2; exit 1; }
-[[ $EUID -eq 0 ]] || die "run as root"
-name=${1:-}; [[ -n $name ]] || die "usage: relay-remove-node <name>"
-conf=/etc/wireguard/wg0.conf
-grep -qx "# node: $name" "$conf" || die "no node named '$name'"
-tmp=$(mktemp)
-awk -v tag="# node: $name" 'BEGIN{RS="";ORS="\n\n"} { if (index($0, tag"\n") == 0) print }' "$conf" > "$tmp"
-install -m 600 "$tmp" "$conf"; rm -f "$tmp"
-wg syncconf wg0 <(wg-quick strip wg0)
-rm -f "/etc/relay/forwards.d/$name.nft"
-nft -f /etc/relay/firewall.nft
-echo "removed '$name'"
-EOF
-chmod 755 /usr/local/sbin/relay-add-node /usr/local/sbin/relay-remove-node
-
 say "Optional: SSH hardening"
 if [[ -s /root/.ssh/authorized_keys ]] && { exec 3</dev/tty; } 2>/dev/null; then
   ans=""
@@ -263,4 +187,4 @@ say "Done"
 echo "relay public key: $(cat /etc/wireguard/relay.pub)"
 echo "endpoint:         $PUB_IP:$WG_PORT/udp"
 echo
-echo "Next: relay-add-node test-mc tcp:25565    (prints the config for your test machine)"
+echo "Next: setup-agent.sh (nodes and their ports come from the API)"

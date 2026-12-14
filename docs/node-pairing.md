@@ -1,6 +1,6 @@
 # Node pairing (design draft)
 
-Status: proposal for review, 2026-12-13. Nothing here is built yet. Context: [byo-node.md](byo-node.md).
+Status: built 2026-12-13 (API, approval page, relay agent, host service); end-to-end test pending. Context: [byo-node.md](byo-node.md).
 
 Pairing turns a PC with the installer on it into a working node: it replaces the seed that was written by hand
 for the Windows VM test. After one click in the browser, the PC has its tunnel to the relay, a Pelican node

@@ -207,7 +207,7 @@ Not covered yet:
 - Other UDP games (e.g. Valheim). Bedrock via Geyser covers the UDP path itself.
 - Latency and throughput through the relay, and MTU under real play.
 - Hostname routing (mc-router) so customers can share port 25565.
-- Peers and forwards driven by the API instead of `relay-add-node`.
+- Peers and forwards driven by the API instead of `relay-add-node`: built as `relay-agent` (see [node-pairing.md](node-pairing.md)).
 
 ## Windows VM test (2026-12-11)
 

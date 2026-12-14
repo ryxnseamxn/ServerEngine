@@ -23,8 +23,9 @@ Pinned inputs (URL and SHA-256) are at the top of `build.sh`. Bump them delibera
 ## Per-node seed
 
 Everything that differs per node arrives on first boot as a cloud-init NoCloud seed (an ISO labelled `cidata`
-with `user-data` and `meta-data`). Pairing will generate it; until then it's written by hand. `<n>` is the
-node's tunnel address on the relay (`relay-add-node`).
+with `user-data` and `meta-data`). The host service writes it during pairing
+([`node/host/Vm/SeedWriter.cs`](../host/Vm/SeedWriter.cs)); this is the same seed written by hand, for testing. `<n>`
+is the node's tunnel address on the relay.
 
 ```yaml
 #cloud-config

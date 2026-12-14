@@ -4,7 +4,8 @@ import { faRocket } from "@fortawesome/free-solid-svg-icons";
 export function LoginPage() {
   const params = new URLSearchParams(window.location.search);
   const authError = params.get("authError");
-  const returnUrl = encodeURIComponent(window.location.pathname);
+  // Keeps the query too: /pair?code=... has to survive the sign-in round trip.
+  const returnUrl = encodeURIComponent(window.location.pathname + window.location.search);
 
   return (
     <div className="flex min-h-screen items-center justify-center px-6">

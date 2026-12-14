@@ -22,7 +22,7 @@ public static class RentalEndpoints
             if (template.RequiresEula && !req.AcceptEula)
                 return Results.BadRequest("Accept the EULA to rent this server.");
 
-            var node = await db.Nodes.FindAsync([req.NodeId], ct);
+            var node = await db.Nodes.UsableBy(user.GetSubject()).FirstOrDefaultAsync(n => n.Id == req.NodeId, ct);
             if (node is null)
                 return Results.NotFound($"Node {req.NodeId} not found");
 

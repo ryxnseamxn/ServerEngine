@@ -150,6 +150,11 @@ export default defineRailway(() => {
       Pelican__ApplicationKey: preserve(), // empty = dry-run (no panel calls)
       Pelican__ClientKey: preserve(), // client API key of the owner user; needed for start/stop/restart
       Pelican__OwnerUserId: '1',
+      // The relay paired PCs tunnel to (relay/README.md). The agent token authenticates relay-agent's polls.
+      Relay__PublicIp: '50.6.206.195',
+      Relay__WireGuardPublicKey: '86eNohurUQ/U1bjfxA+ieQBFhW67qLdQzkq3P3s2eTs=',
+      Relay__NodesDomain: 'nodes.ryxnseamxn.com',
+      Relay__AgentToken: preserve(),
     },
   });
 

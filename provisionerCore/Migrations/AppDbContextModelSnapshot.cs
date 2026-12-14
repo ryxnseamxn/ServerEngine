@@ -49,6 +49,10 @@ namespace provisionerCore.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("AgentTokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<int>("CpuPercent")
                         .HasColumnType("integer");
 
@@ -63,6 +67,10 @@ namespace provisionerCore.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("OwnerSubject")
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
 
@@ -81,7 +89,68 @@ namespace provisionerCore.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("OwnerSubject");
+
                     b.ToTable("Nodes");
+                });
+
+            modelBuilder.Entity("ProvisionerCore.Models.NodePairing", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Cpus")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DeviceCodeHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("DiskMB")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Hostname")
+                        .IsRequired()
+                        .HasMaxLength(63)
+                        .HasColumnType("character varying(63)");
+
+                    b.Property<int>("MemoryMB")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("NodeId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("UserCode")
+                        .IsRequired()
+                        .HasMaxLength(9)
+                        .HasColumnType("character varying(9)");
+
+                    b.Property<string>("WireGuardPublicKey")
+                        .IsRequired()
+                        .HasMaxLength(44)
+                        .HasColumnType("character varying(44)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DeviceCodeHash")
+                        .IsUnique();
+
+                    b.HasIndex("NodeId");
+
+                    b.HasIndex("UserCode")
+                        .IsUnique();
+
+                    b.ToTable("NodePairings");
                 });
 
             modelBuilder.Entity("ProvisionerCore.Models.Rental", b =>
@@ -227,6 +296,54 @@ namespace provisionerCore.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Templates");
+                });
+
+            modelBuilder.Entity("ProvisionerCore.Models.Node", b =>
+                {
+                    b.OwnsOne("ProvisionerCore.Models.RelayLink", "Relay", b1 =>
+                        {
+                            b1.Property<int>("NodeId")
+                                .HasColumnType("integer");
+
+                            b1.Property<int>("PortCount")
+                                .HasColumnType("integer");
+
+                            b1.Property<int>("PortStart")
+                                .HasColumnType("integer");
+
+                            b1.Property<int>("TunnelOctet")
+                                .HasColumnType("integer");
+
+                            b1.Property<string>("WireGuardPublicKey")
+                                .IsRequired()
+                                .HasMaxLength(44)
+                                .HasColumnType("character varying(44)");
+
+                            b1.HasKey("NodeId");
+
+                            b1.HasIndex("PortStart")
+                                .IsUnique();
+
+                            b1.HasIndex("TunnelOctet")
+                                .IsUnique();
+
+                            b1.ToTable("Nodes");
+
+                            b1.WithOwner()
+                                .HasForeignKey("NodeId");
+                        });
+
+                    b.Navigation("Relay");
+                });
+
+            modelBuilder.Entity("ProvisionerCore.Models.NodePairing", b =>
+                {
+                    b.HasOne("ProvisionerCore.Models.Node", "Node")
+                        .WithMany()
+                        .HasForeignKey("NodeId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Node");
                 });
 
             modelBuilder.Entity("ProvisionerCore.Models.Rental", b =>

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using NodeHost.Pairing;
 
 namespace NodeHost.Vm;
 
@@ -31,9 +32,9 @@ public sealed class QemuVm : IAsyncDisposable
         if (create.ExitCode != 0) throw new InvalidOperationException($"qemu-img create exited with {create.ExitCode}");
     }
 
-    public static async Task<QemuVm> StartAsync(NodeHostOptions o, CancellationToken ct)
+    public static async Task<QemuVm> StartAsync(NodeHostOptions o, PairedNode node, CancellationToken ct)
     {
-        var process = Process.Start(StartInfo(o))!;
+        var process = Process.Start(StartInfo(o, node))!;
         var job = new KillOnCloseJob();
         job.Add(process);
         try
@@ -48,7 +49,7 @@ public sealed class QemuVm : IAsyncDisposable
         }
     }
 
-    static ProcessStartInfo StartInfo(NodeHostOptions o)
+    static ProcessStartInfo StartInfo(NodeHostOptions o, PairedNode node)
     {
         var netdev = "user,id=n0" + (o.DevSshPort is { } port ? $",hostfwd=tcp:127.0.0.1:{port}-:22" : "");
         var start = new ProcessStartInfo(o.QemuExe)
@@ -60,7 +61,7 @@ public sealed class QemuVm : IAsyncDisposable
         foreach (var arg in new[]
         {
             "-name", "ownbase-node", "-accel", "whpx", "-machine", "q35",
-            "-smp", o.Cpus.ToString(), "-m", o.MemoryMB.ToString(),
+            "-smp", node.VmCpus.ToString(), "-m", node.VmMemoryMB.ToString(),
             "-drive", $"file={o.OverlayDisk},if=virtio",
             "-drive", $"file={o.SeedIso},media=cdrom,readonly=on",
             "-netdev", netdev, "-device", "virtio-net-pci,netdev=n0",

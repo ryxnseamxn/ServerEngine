@@ -10,6 +10,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Node> Nodes => Set<Node>();
     public DbSet<Rental> Rentals => Set<Rental>();
     public DbSet<RentalJob> RentalJobs => Set<RentalJob>();
+    public DbSet<NodePairing> NodePairings => Set<NodePairing>();
 
     // Session-cookie encryption keys; kept in Postgres so sign-ins survive restarts.
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -29,6 +30,27 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(n => n.Name).HasMaxLength(120).IsRequired();
             e.Property(n => n.Pool).HasMaxLength(80).IsRequired();
             e.Property(n => n.State).HasMaxLength(40).IsRequired();
+            e.Property(n => n.OwnerSubject).HasMaxLength(120);
+            e.Property(n => n.AgentTokenHash).HasMaxLength(64);
+            e.HasIndex(n => n.OwnerSubject);
+            e.OwnsOne(n => n.Relay, r =>
+            {
+                r.Property(l => l.WireGuardPublicKey).HasMaxLength(44);
+                // Unique, so two approvals racing for the same address or ports can't both save.
+                r.HasIndex(l => l.TunnelOctet).IsUnique();
+                r.HasIndex(l => l.PortStart).IsUnique();
+            });
+        });
+
+        b.Entity<NodePairing>(e =>
+        {
+            e.Property(p => p.DeviceCodeHash).HasMaxLength(64).IsRequired();
+            e.Property(p => p.UserCode).HasMaxLength(9).IsRequired();
+            e.Property(p => p.WireGuardPublicKey).HasMaxLength(44).IsRequired();
+            e.Property(p => p.Hostname).HasMaxLength(63).IsRequired();
+            e.HasIndex(p => p.DeviceCodeHash).IsUnique();
+            e.HasIndex(p => p.UserCode).IsUnique();
+            e.HasOne(p => p.Node).WithMany().HasForeignKey(p => p.NodeId).OnDelete(DeleteBehavior.Cascade);
         });
 
         b.Entity<Rental>(e =>

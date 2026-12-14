@@ -36,6 +36,17 @@ export type Node = {
   cpuPercent: number;
 };
 
+/** A PC waiting for its owner's approval (device-code pairing). */
+export type PairingDetails = {
+  userCode: string;
+  hostname: string;
+  cpus: number;
+  memoryMB: number;
+  diskMB: number;
+  expiresAt: string;
+  approved: boolean;
+};
+
 export type ApiRental = {
   id: number;
   template: Template;

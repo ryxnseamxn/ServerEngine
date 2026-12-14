@@ -2,15 +2,16 @@
 
 `ownbase-node-host.exe` runs as the Windows service `OwnBaseNode` (LocalSystem) and keeps the node VM running:
 
-1. Installs the egress filters: WFP filters that let the bundled QEMU send only WireGuard UDP to the relay
+1. Pairs the PC on first start ([docs/node-pairing.md](../../docs/node-pairing.md)): generates its WireGuard key,
+   offers it to the API and logs the approval link (`/pair?code=XXXX-XXXX`) to the event log and
+   `pairing-code.txt`. Once the owner approves, it writes the seed from the API's answer and saves `node.json`.
+2. Installs the egress filters: WFP filters that let the bundled QEMU send only WireGuard UDP to the relay
    (isolation layer 3 in [docs/byo-node.md](../../docs/byo-node.md#isolation-layers)).
-2. Packs the per-node seed (`seed\user-data`, `seed\meta-data` in the data directory) into `seed.iso`.
-3. Creates the VM's overlay disk on the read-only base image if there isn't one.
-4. Runs QEMU with WHPX in a kill-on-close job object, so QEMU can't outlive the service. It restarts the VM if it
+3. Packs the per-node seed (`seed\user-data`, `seed\meta-data` in the data directory) into `seed.iso`.
+4. Creates the VM's overlay disk on the read-only base image if there isn't one.
+5. Runs QEMU with WHPX in a kill-on-close job object, so QEMU can't outlive the service. It restarts the VM if it
    exits, backing off from 5 seconds to 5 minutes.
-5. On service stop, presses the guest's ACPI power button over QMP and kills QEMU after 30 seconds.
-
-Until pairing exists, the seed is written by hand (see [node/image/README.md](../image/README.md#per-node-seed)).
+6. On service stop, presses the guest's ACPI power button over QMP and kills QEMU after 30 seconds.
 
 ## Configuration
 
@@ -18,14 +19,15 @@ Until pairing exists, the seed is written by hand (see [node/image/README.md](..
 
 | Key | Default | |
 |---|---|---|
-| `RelayEndpoint` | (required) | `IP:port` of the relay's WireGuard endpoint |
+| `ApiUrl` | (required) | the app's https URL, for pairing |
 | `QemuDir` | `C:\Program Files\OwnBase\qemu` | bundled `qemu-system-x86_64.exe` and `qemu-img.exe` |
 | `BaseImage` | `C:\Program Files\OwnBase\ownbase-node.qcow2` | the image from `node/image` |
-| `DataDir` | `C:\ProgramData\OwnBase\node` | overlay disk, seed, `seed.iso`, `serial.log` |
-| `MemoryMB`, `Cpus` | 8192, 4 | |
-| `DevSshPort` | none | development only: forwards `127.0.0.1:port` to the VM's SSH |
+| `DataDir` | `C:\ProgramData\OwnBase\node` | `node.json`, seed, `seed.iso`, overlay disk, `serial.log` |
+| `DevSshPort`, `DevSshKey` | none | development only: forward `127.0.0.1:port` to the VM's SSH, for a `dev` user with this key |
 
-The data directory holds the tunnel private key and the wings token, so only SYSTEM and Administrators may read it:
+The VM's CPUs and memory come from pairing (what the owner chose to share, plus 1 GB for the VM itself).
+
+The data directory holds the agent token, the tunnel private key and the wings token, so only SYSTEM and Administrators may read it:
 `icacls C:\ProgramData\OwnBase /inheritance:r /grant:r SYSTEM:(OI)(CI)F Administrators:(OI)(CI)F`.
 
 ## Build and install
