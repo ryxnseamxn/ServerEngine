@@ -1,5 +1,7 @@
 using System.Net.Http.Json;
+using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace ProvisionerCore.Pelican;
 
@@ -44,10 +46,15 @@ public class PelicanNodeClient(HttpClient http, PelicanOptions options)
     }
 
     /// <summary>The node's wings configuration as JSON, which wings reads as its config.yml (JSON is YAML).</summary>
+    /// <summary>
+    /// The node's wings config as JSON that wings can read as YAML. The panel's PHP encoder escapes "/" as "\/", which
+    /// YAML rejects, so the JSON is re-serialized without it.
+    /// </summary>
     public async Task<string> GetConfigurationAsync(int nodeId, CancellationToken ct)
     {
         using var resp = await SendAsync(HttpMethod.Get, $"/api/application/nodes/{nodeId}/configuration", null, ct);
-        return await resp.Content.ReadAsStringAsync(ct);
+        var config = JsonNode.Parse(await resp.Content.ReadAsStringAsync(ct))!;
+        return config.ToJsonString(new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
     }
 
     public async Task DeleteNodeAsync(int nodeId, CancellationToken ct)

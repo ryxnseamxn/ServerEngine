@@ -213,9 +213,11 @@ public class PelicanApplicationClient(
             logger.LogWarning("[dry-run] DeleteServerAsync({ServerId}) (no-op)", serverId);
             return;
         }
-        using var req = Request(HttpMethod.Delete, $"/api/application/servers/{serverId}?force=true");
+        // The /force route deletes the panel's record even when the node's wings is unreachable (a PC that's off or
+        // unpaired); a 404 means an earlier attempt already removed it.
+        using var req = Request(HttpMethod.Delete, $"/api/application/servers/{serverId}/force");
         using var resp = await http.SendAsync(req, ct);
-        if (!resp.IsSuccessStatusCode)
+        if (!resp.IsSuccessStatusCode && resp.StatusCode != System.Net.HttpStatusCode.NotFound)
             throw new HttpRequestException($"Pelican delete server failed: {(int)resp.StatusCode}");
     }
 }
