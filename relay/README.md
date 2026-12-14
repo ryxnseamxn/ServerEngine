@@ -42,8 +42,9 @@ read -rs T && printf %s "$T" | API_URL=https://app.example.com bash setup-agent.
 journalctl -u relay-agent -f        # "applied: ..." on every change
 ```
 
-It owns every `[Peer]` in `wg0.conf` and every file in `/etc/relay/forwards.d`, so peers and forwards added by hand
-are removed on its first run, and it deletes the old `relay-add-node` / `relay-remove-node` helpers. If the API is
+It owns every `[Peer]` in `wg0.conf` and `/etc/relay/forwards.d/50-agent.nft`. Installing it removes peers added by
+hand, the old `relay-add-node` / `relay-remove-node` helpers and their per-node forward files; other files in
+`forwards.d`, such as `00-proxy.nft` from `setup-proxy.sh`, stay. If the API is
 unreachable it keeps the current state.
 
 The node config routes all of its traffic through the relay (`AllowedIPs = 0.0.0.0/0`), so game servers see

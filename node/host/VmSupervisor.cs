@@ -16,6 +16,22 @@ public class VmSupervisor(IOptions<NodeHostOptions> options, Pairer pairer, ILog
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        try
+        {
+            await SuperviseAsync(stoppingToken);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            // A non-zero exit code makes Windows count the stop as a failure and apply the service's restart actions
+            // (with `sc.exe failureflag OwnBaseNode 1`); otherwise the host's shutdown looks like a clean stop.
+            logger.LogCritical(e, "the node host failed");
+            Environment.ExitCode = 1;
+            throw;
+        }
+    }
+
+    async Task SuperviseAsync(CancellationToken stoppingToken)
+    {
         var o = options.Value;
         Directory.CreateDirectory(o.DataDir);
         var node = PairedNode.Load(o.NodeFile) ?? await pairer.PairAsync(stoppingToken);

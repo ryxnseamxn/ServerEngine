@@ -1,0 +1,56 @@
+import { useState } from "react";
+import { apiDelete } from "../../lib/api";
+import { Node } from "../../lib/framing";
+
+/** The signed-in user's paired PCs, with what each shares and a way to unpair it. */
+export function MyPcsBox({ nodes, onUnpaired }: { nodes: Node[] | null; onUnpaired: (id: number) => void }) {
+  const pcs = nodes?.filter((n) => n.isPaired) ?? [];
+  const [error, setError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<number | null>(null);
+
+  const unpair = async (pc: Node) => {
+    if (!window.confirm(`Unpair ${pc.name}? It stops hosting servers and has to be paired again to come back.`)) return;
+    setBusyId(pc.id);
+    setError(null);
+    try {
+      await apiDelete(`/api/nodes/${pc.id}/pairing`);
+      onUnpaired(pc.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unpairing failed.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  return (
+    <section className="box">
+      <header>
+        <h3>Your PCs</h3>
+      </header>
+      {pcs.length === 0 ? (
+        <p className="text-sm">No PCs yet. Install OwnBase on a PC and approve it to host your servers there.</p>
+      ) : (
+        <ul className="divided">
+          {pcs.map((pc) => (
+            <li key={pc.id}>
+              <span className="text-sm font-bold text-ink">{pc.name}</span>
+              <button type="button" className="btn btn-alt float-right !px-3 !py-1 text-sm"
+                disabled={busyId === pc.id} onClick={() => void unpair(pc)}>
+                {busyId === pc.id ? "Unpairing…" : "Unpair"}
+              </button>
+              <div className="text-sm text-bodytext">
+                {pc.cpuPercent / 100} cores, {Math.round(pc.memoryMB / 1024)} GB memory, {Math.round(pc.diskMB / 1024)} GB disk
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {error ? (
+        <span className="chip chip-err mt-3">
+          <span className="chip-dot" />
+          {error}
+        </span>
+      ) : null}
+    </section>
+  );
+}

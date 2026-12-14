@@ -2,8 +2,8 @@
 # Installs relay-agent, which keeps this relay's WireGuard peers and game-port forwards in line with the OwnBase API.
 # Run as root after setup.sh, with the agent token on stdin so it never shows on screen:
 #   read -rs T && printf %s "$T" | API_URL=https://app.example.com bash setup-agent.sh; unset T
-# The agent replaces relay-add-node / relay-remove-node: it rewrites every [Peer] in wg0.conf and every file in
-# /etc/relay/forwards.d, so peers added by hand are removed on its first run.
+# The agent replaces relay-add-node / relay-remove-node: it rewrites every [Peer] in wg0.conf and its own
+# /etc/relay/forwards.d/50-agent.nft, so peers added by hand are removed on its first run.
 set -euo pipefail
 
 PORT_MIN="${PORT_MIN:-30000}"
@@ -60,15 +60,15 @@ apply_peers() {
 }
 
 apply_forwards() {
-  local new="$STATE/forwards.nft" backup="$STATE/forwards.d.bak"
-  jq -r --arg ifname "$PUB_IF" '.forwards[] | ("tcp", "udp") as $proto
-    | (if .first == .last then "\(.first)" else "\(.first)-\(.last)" end) as $ports
-    | "add rule ip relay_nat prerouting iifname \"\($ifname)\" \($proto) dport \($ports) dnat to \(.address)"' "$1" > "$new"
-  rm -rf "$backup" && cp -a "$FORWARDS" "$backup"
-  find "$FORWARDS" -name '*.nft' ! -name '00-placeholder.nft' -delete
-  { echo "# written by relay-agent from the API's desired state"; cat "$new"; } > "$FORWARDS/50-agent.nft"
+  local file="$FORWARDS/50-agent.nft" backup="$STATE/50-agent.nft.bak"
+  [[ -f $file ]] && cp "$file" "$backup" || rm -f "$backup"
+  { echo "# written by relay-agent from the API's desired state"
+    jq -r --arg ifname "$PUB_IF" '.forwards[] | ("tcp", "udp") as $proto
+      | (if .first == .last then "\(.first)" else "\(.first)-\(.last)" end) as $ports
+      | "add rule ip relay_nat prerouting iifname \"\($ifname)\" \($proto) dport \($ports) dnat to \(.address)"' "$1"
+  } > "$file"
   if ! nft -c -f /etc/relay/firewall.nft; then
-    rm -rf "$FORWARDS" && mv "$backup" "$FORWARDS"
+    if [[ -f $backup ]]; then mv "$backup" "$file"; else rm -f "$file"; fi
     return 1
   fi
   nft -f /etc/relay/firewall.nft
@@ -94,8 +94,10 @@ done
 AGENT
 chmod 755 /usr/local/sbin/relay-agent
 
-# The old hand-run helpers would fight the agent.
+# The old hand-run helpers would fight the agent. Their per-node forward files start with "# node:"; other files
+# in forwards.d (00-proxy.nft from setup-proxy.sh) aren't the agent's and stay.
 rm -f /usr/local/sbin/relay-add-node /usr/local/sbin/relay-remove-node
+grep -lx '# node: .*' /etc/relay/forwards.d/*.nft 2>/dev/null | xargs -r rm -f || true
 
 cat > /etc/systemd/system/relay-agent.service <<'EOF'
 [Unit]

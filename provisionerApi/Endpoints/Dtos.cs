@@ -13,9 +13,10 @@ public record TemplateWriteRequest(
     string? Startup, Dictionary<string, string>? Env,
     int? MemoryMB, int? DiskMB, int? CpuPercent, bool? IsActive, bool? RequiresEula);
 
+/// <summary>IsPaired: a PC paired by its owner. The node list only ever holds the caller's own paired PCs.</summary>
 public record NodeDto(
     int Id, string Name, string Pool, int? PelicanNodeId, string State,
-    int MemoryMB, int DiskMB, int CpuPercent);
+    int MemoryMB, int DiskMB, int CpuPercent, bool IsPaired);
 
 public record NodeWriteRequest(
     string Name, string? Pool, int? PelicanNodeId, string? State,
@@ -42,7 +43,7 @@ public static class Mapping
 
     public static NodeDto ToDto(this Node n) => new(
         n.Id, n.Name, n.Pool, n.PelicanNodeId, n.State,
-        n.MemoryMB, n.DiskMB, n.CpuPercent);
+        n.MemoryMB, n.DiskMB, n.CpuPercent, n.OwnerSubject != null);
 
     public static RentalDto ToDto(this Rental r) => new(
         r.Id, r.Tenant, r.Template.ToDto(), r.Node.ToDto(), r.Status.ToString(),

@@ -34,6 +34,8 @@ export type Node = {
   memoryMB: number;
   diskMB: number;
   cpuPercent: number;
+  /** A PC its owner paired; the API only ever returns the caller's own. */
+  isPaired: boolean;
 };
 
 /** A PC waiting for its owner's approval (device-code pairing). */

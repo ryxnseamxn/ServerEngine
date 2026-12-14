@@ -39,6 +39,7 @@ dotnet publish node/host -c Release --self-contained -p:PublishSingleFile=true -
 ```powershell
 sc.exe create OwnBaseNode binPath= "C:\Program Files\OwnBase\ownbase-node-host.exe" start= auto DisplayName= "OwnBase node"
 sc.exe failure OwnBaseNode reset= 3600 actions= restart/10000/restart/60000/restart/300000
+sc.exe failureflag OwnBaseNode 1   # a crash exits non-zero; count that as a failure, not a clean stop
 Start-Service OwnBaseNode
 ```
 

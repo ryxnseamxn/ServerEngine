@@ -3,6 +3,7 @@ import { useApiResource } from "../hooks/use-api-resource";
 import { useRentals } from "../hooks/use-rentals";
 import { Node, Profile, SystemStatus, Template } from "../lib/framing";
 import { CreateModal } from "../components/dashboard/create-modal";
+import { MyPcsBox } from "../components/dashboard/my-pcs-box";
 import { Footer } from "../components/layout/footer";
 import { Header } from "../components/layout/header";
 import { RecentActivity } from "../components/dashboard/recent-activity";
@@ -14,7 +15,9 @@ import { SystemBox } from "../components/dashboard/system-box";
 export function DashboardPage({ profile }: { profile: Profile }) {
   const system = useApiResource<SystemStatus>("/api/system");
   const templates = useApiResource<Template[]>("/api/templates");
-  const nodes = useApiResource<Node[]>("/api/nodes");
+  const loadedNodes = useApiResource<Node[]>("/api/nodes");
+  const [unpairedIds, setUnpairedIds] = useState<number[]>([]);
+  const nodes = loadedNodes?.filter((n) => !unpairedIds.includes(n.id)) ?? null;
   const { rentals, busyIds, notice, runAction, create } = useRentals();
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -36,6 +39,7 @@ export function DashboardPage({ profile }: { profile: Profile }) {
           <div className="mt-12 grid gap-10 md:grid-cols-12">
             <aside className="space-y-10 md:col-span-4">
               <SystemBox system={system} />
+              <MyPcsBox nodes={nodes} onUnpaired={(id) => setUnpairedIds((ids) => [...ids, id])} />
               <SpinUpBox onNewRental={openModal} />
               <RecentActivity rentals={rentals.slice(0, 5)} />
             </aside>
