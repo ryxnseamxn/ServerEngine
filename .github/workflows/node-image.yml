@@ -16,6 +16,8 @@ jobs:
 
       - name: Install tools
         run: |
+          # The runner's preinstalled Microsoft package source can fail apt-get update (403); nothing here needs it.
+          grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null | xargs -r sudo rm -f
           sudo apt-get update
           sudo apt-get install -y libguestfs-tools qemu-utils isc-dhcp-client dhcpcd-base
           # passt can't start on the runner; without it libguestfs uses QEMU user networking, and its appliance
