@@ -28,10 +28,11 @@ Players ──► Relay (Bluehost VPS, public IP) ══WireGuard══► Custo
 - **VM, not WSL2.** WSL is built to integrate with Windows. Root inside a WSL distro can likely re-mount
   `C:` (`mount -t drvfs`) even with automount off, so verify that before trusting WSL. A dedicated VM has no
   shared folders, clipboard or guest integration.
-- **Hypervisor: undecided.** Hyper-V is proven but needs Windows Pro. QEMU with the Windows Hypervisor Platform
-  (WHPX) also covers Windows Home; its crashes traced to CET and stop with CET off in the guest (11.5 hours clean under load)
-  (see [Hypervisor: QEMU+WHPX vs Hyper-V](#hypervisor-qemuwhpx-vs-hyper-v)). The isolation and installer sections
-  below describe the Hyper-V variant.
+- **Hypervisor: QEMU with the Windows Hypervisor Platform (WHPX)**, bundled at a pinned version, because it also
+  runs on Windows Home. Its guest crashes traced to CET and stop with CET off in the guest kernel (11.5 hours clean
+  under load); a multi-day soak is still to come. Hyper-V (Pro only) is the fallback (see
+  [Hypervisor: QEMU+WHPX vs Hyper-V](#hypervisor-qemuwhpx-vs-hyper-v)). The isolation and installer sections below
+  still describe the Hyper-V variant.
 
 ## Isolation layers
 

@@ -43,6 +43,10 @@ public class PelicanApplicationClient(
         return cur?.ValueKind == JsonValueKind.String ? cur?.GetString() : null;
     }
 
+    // Allocations bind to 0.0.0.0 inside the node; the alias is the address players use (the relay's public IP).
+    private static string? PublicIp(JsonElement allocation) =>
+        FindString(allocation, "alias") is { Length: > 0 } alias ? alias : FindString(allocation, "ip");
+
     public Task<IReadOnlyList<PelicanAllocation>> ListFreeAllocationsAsync(int nodeId, CancellationToken ct = default)
     {
         if (_dryRun)
@@ -80,7 +84,7 @@ public class PelicanApplicationClient(
                 ? sid.GetInt32()
                 : null;
             int id = attrs.TryGetProperty("id", out var idp) ? idp.GetInt32() : 0;
-            string ip = FindString(attrs, "ip") ?? "0.0.0.0";
+            string ip = PublicIp(attrs) ?? "0.0.0.0";
             int port = attrs.TryGetProperty("port", out var pp) ? pp.GetInt32() : 0;
             if (serverId is null) list.Add(new PelicanAllocation { Id = id, Ip = ip, Port = port });
         }
@@ -135,7 +139,7 @@ public class PelicanApplicationClient(
 
     private async Task<PelicanServerInfo> GetServerRealAsync(int serverId, CancellationToken ct)
     {
-        using var req = Request(HttpMethod.Get, $"/api/application/servers/{serverId}");
+        using var req = Request(HttpMethod.Get, $"/api/application/servers/{serverId}?include=allocations");
         using var resp = await http.SendAsync(req, ct);
         resp.EnsureSuccessStatusCode();
         return ParseServerInfo(await resp.Content.ReadAsStringAsync(ct));
@@ -143,31 +147,31 @@ public class PelicanApplicationClient(
 
     private static PelicanServerInfo ParseServerInfo(string body)
     {
-        // Pelican returns JSON:API-ish { data: { attributes: { id, uuid, allocations: [...] } } }.
+        // Pelican returns { attributes: { id, uuid, allocation, relationships: { allocations: { data: [...] } } } };
+        // relationships are present only when requested with ?include=allocations.
         using var doc = JsonDocument.Parse(body);
-        var node = doc.RootElement.TryGetProperty("data", out var data) ? data : doc.RootElement;
-        var attrs = node.TryGetProperty("attributes", out var a) ? a : node;
+        var attrs = doc.RootElement.GetProperty("attributes");
 
         int id = attrs.TryGetProperty("id", out var idp) ? idp.GetInt32() : 0;
         Guid uuid = Guid.TryParse(FindString(attrs, "uuid"), out var g) ? g : Guid.Empty;
-
-        string address = "";
-        if (attrs.TryGetProperty("allocations", out var allocs))
-        {
-            foreach (var alloc in allocs.EnumerateArray())
-            {
-                bool isDefault = alloc.TryGetProperty("is_default", out var def) && def.GetBoolean();
-                string ip = FindString(alloc, "ip") ?? "";
-                int port = alloc.TryGetProperty("port", out var pp) ? pp.GetInt32() : 0;
-                if (isDefault || string.IsNullOrEmpty(address))
-                    address = $"{ip}:{port}";
-            }
-        }
-        if (string.IsNullOrEmpty(address) && attrs.TryGetProperty("allocation_port", out var ap))
-            address = $"0.0.0.0:{ap.GetInt32()}";
-
         string status = FindString(attrs, "status") ?? "unknown";
-        return new PelicanServerInfo { Id = id, Uuid = uuid, Address = address, Status = status };
+        return new PelicanServerInfo { Id = id, Uuid = uuid, Address = DefaultAddress(attrs), Status = status };
+    }
+
+    private static string DefaultAddress(JsonElement server)
+    {
+        if (!server.TryGetProperty("allocation", out var defaultId)
+            || !server.TryGetProperty("relationships", out var rel)
+            || !rel.TryGetProperty("allocations", out var allocs)
+            || !allocs.TryGetProperty("data", out var list))
+            return "";
+        foreach (var item in list.EnumerateArray())
+        {
+            var alloc = item.GetProperty("attributes");
+            if (alloc.GetProperty("id").GetInt32() == defaultId.GetInt32())
+                return $"{PublicIp(alloc)}:{alloc.GetProperty("port").GetInt32()}";
+        }
+        return "";
     }
 
     private async Task PostLifecycleAsync(string path, int serverId, CancellationToken ct)
