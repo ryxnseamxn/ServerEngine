@@ -13,7 +13,7 @@ be one installer with no Linux, Docker or router knowledge required.
 
 ```
 Players ──► Relay (Bluehost VPS, public IP) ══WireGuard══► Customer PC
-                                                          └─ isolated Linux VM (Hyper-V)
+                                                          └─ isolated Linux VM (QEMU + WHPX)
                                                              ├─ Docker Engine (default runtime: gVisor)
                                                              ├─ wings
                                                              └─ node agent (pairing, tunnel, updates)
@@ -39,9 +39,23 @@ Players ──► Relay (Bluehost VPS, public IP) ══WireGuard══► Custo
 1. **gVisor (`runsc`)** as Docker's default runtime inside the VM. Wings doesn't need to know. A container
    escape has to beat gVisor, then the VM.
 2. **VM boundary:** fixed-size disk, hard memory and CPU caps set from the Windows side.
-3. **Egress only to the relay.** Extended ACLs on the VM's Hyper-V switch port (not rules in the VM, which
-   root can undo) allow only the relay's WireGuard endpoint, so the VM can't reach the home LAN or the internet
-   directly.
+3. **Egress only to the relay**, enforced on the Windows side (not by rules in the VM, which root can undo).
+   Under Hyper-V, extended ACLs on the VM's switch port allow only the relay's WireGuard endpoint. Under QEMU,
+   the host service installs Windows Filtering Platform (WFP) filters for the bundled
+   `qemu-system-x86_64.exe` at the ALE connect layer, in its own sublayer at the highest weight, all with
+   the hard-action flag: permit UDP to the relay on 51820, block all other IPv4 and IPv6.
+   - **Why not Windows Firewall rules:** outbound Block rules on QEMU stopped the home LAN and the internet but
+     not the Windows host itself. With root in the VM, `10.0.2.2` (QEMU's alias for the host's loopback) and
+     the host's own LAN IP both reached SSH, RPC (135) and SMB (445): Windows Firewall doesn't filter a
+     process's connections to its own machine, and QEMU's user networking turns every guest connection into
+     one. WFP filters at the ALE connect layer do match them.
+   - **Tested 2026-12-13** with the firewall rules disabled and the VM rebooted under the filters: the tunnel came
+     up and wings answered through the relay, while the router, the LAN, the internet outside the tunnel, the
+     relay outside WireGuard, QEMU's DNS, and the host (SSH, RPC, SMB via `10.0.2.2` and its LAN IP) were all
+     blocked.
+   - **Not an AppContainer:** QEMU runs in one (after granting it the window station and desktop, and using
+     `\\?\` disk paths), but WHPX refuses it: `WHvGetCapability` returns `E_ACCESSDENIED`.
+   - QEMU's own `restrict=on` isn't an option either: it also blocks the UDP tunnel.
 4. **Don't trust our own control plane.** The agent runs only allow-listed images pinned by digest, and it
    verifies signed agent and VM-image updates. A compromised panel must not mean code execution on every
    customer PC.
@@ -66,7 +80,8 @@ gaming, ISP terms of service, and our ToS/liability still need handling.
 
 Build pieces:
 - **Installer:** Inno Setup or WiX.
-- **Windows service and tray app:** .NET.
+- **Windows service:** [`node/host`](../node/host/README.md) (.NET), runs and isolates the VM; pairing not yet wired in.
+- **Tray app:** .NET, not started.
 - **VM image:** [`node/image/build.sh`](../node/image/build.sh), a pinned Ubuntu cloud image customized with `virt-customize`; to run in CI.
 - **API:** pairing endpoints, a node-agent token, and per-node WireGuard config.
 
