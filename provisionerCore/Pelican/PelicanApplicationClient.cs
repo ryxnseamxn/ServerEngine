@@ -91,6 +91,19 @@ public class PelicanApplicationClient(
         return list.OrderBy(a => a.Port).ToList();
     }
 
+    public async Task<string> GetEggStartupAsync(int eggId, CancellationToken ct = default)
+    {
+        if (_dryRun) return "java -Xms128M -jar {{SERVER_JARFILE}}";
+        using var req = Request(HttpMethod.Get, $"/api/application/eggs/{eggId}");
+        using var resp = await http.SendAsync(req, ct);
+        var body = await resp.Content.ReadAsStringAsync(ct);
+        if (!resp.IsSuccessStatusCode)
+            throw new HttpRequestException($"Pelican get egg {eggId} failed: {(int)resp.StatusCode} {body}");
+        using var doc = JsonDocument.Parse(body);
+        return FindString(doc.RootElement, "attributes", "startup")
+            ?? throw new InvalidOperationException($"Pelican egg {eggId} has no startup command");
+    }
+
     public async Task<PelicanServerInfo> CreateServerAsync(PelicanCreateServerRequest request, CancellationToken ct = default)
     {
         if (_dryRun)

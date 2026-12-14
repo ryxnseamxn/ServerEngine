@@ -49,7 +49,7 @@ public class RentalProcessor(
             throw new InvalidOperationException(
                 "Pelican owner user id is not configured (Pelican:OwnerUserId); create a panel service user and set it in .env");
 
-        var request = BuildCreateRequest(rental, allocation, ownerId);
+        var request = BuildCreateRequest(rental, allocation, ownerId, await StartupAsync(rental, ct));
         var created = await pelican.CreateServerAsync(request, ct);
 
         rental.PelicanServerId = created.Id;
@@ -147,7 +147,19 @@ public class RentalProcessor(
         await db.SaveChangesAsync(ct);
     }
 
-    private PelicanCreateServerRequest BuildCreateRequest(Rental rental, PelicanAllocation allocation, int ownerId)
+    /// <summary>The template's startup command, with the EULA flag when the renter accepted the EULA.</summary>
+    private async Task<string?> StartupAsync(Rental rental, CancellationToken ct)
+    {
+        var template = rental.Template;
+        if (rental.EulaAcceptedAt is null) return template.Startup;
+        var startup = string.IsNullOrWhiteSpace(template.Startup)
+            ? await pelican.GetEggStartupAsync(template.PelicanEggId, ct)
+            : template.Startup;
+        return EulaStartup.Agree(startup);
+    }
+
+    private static PelicanCreateServerRequest BuildCreateRequest(
+        Rental rental, PelicanAllocation allocation, int ownerId, string? startup)
     {
         var template = rental.Template;
         var env = string.IsNullOrWhiteSpace(template.EnvVarsJson)
@@ -161,7 +173,7 @@ public class RentalProcessor(
             User = ownerId,
             Egg = template.PelicanEggId,
             DockerImage = template.DockerImage,
-            Startup = template.Startup,
+            Startup = startup,
             Environment = env,
             Limits = new LimitsDto
             {
