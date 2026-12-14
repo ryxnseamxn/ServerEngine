@@ -2,6 +2,7 @@ name: Node VM image
 
 on:
   workflow_dispatch:
+  workflow_call: # node-release.yml builds the image it publishes with this
   push:
     branches: [main]
     paths: ["node/image/**", ".github/workflows/node-image.yml"]

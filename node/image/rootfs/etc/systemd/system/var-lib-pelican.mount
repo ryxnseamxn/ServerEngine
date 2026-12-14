@@ -1,0 +1,15 @@
+# Game servers' files live on their own disk (the host service's data.qcow2), so the OS disk can be replaced with a
+# new image without touching them. QEMU gives the disk the serial "ownbase-data".
+[Unit]
+Description=OwnBase data disk
+Requires=ownbase-data-format.service
+After=ownbase-data-format.service
+
+[Mount]
+What=/dev/disk/by-id/virtio-ownbase-data
+Where=/var/lib/pelican
+Type=ext4
+Options=defaults,noatime
+
+[Install]
+WantedBy=local-fs.target

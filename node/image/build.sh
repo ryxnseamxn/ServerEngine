@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the node VM image (qcow2 for QEMU, VHDX for Hyper-V) from a pinned Ubuntu cloud image.
+# Builds the node VM image (compressed qcow2 for QEMU) from a pinned Ubuntu cloud image.
 # Needs Linux x86_64 with libguestfs-tools and qemu-utils. Usage: bash build.sh [out-dir]
 set -euo pipefail
 
@@ -36,13 +36,12 @@ virt-customize -a "$work/node.qcow2" --network \
   --run-command "cd / && chown root:root $rootfs_paths" \
   --upload "$work/wings:/usr/local/bin/wings" \
   --chmod 0755:/usr/local/bin/wings \
-  --run-command 'systemctl enable docker wings' \
+  --run-command 'systemctl enable docker wings var-lib-pelican.mount' \
   --run-command 'systemctl mask apt-daily.timer apt-daily-upgrade.timer' \
   --run-command 'update-grub' \
   --run-command 'apt-get clean' \
   --truncate /etc/machine-id
 
 qemu-img convert -O qcow2 -c "$work/node.qcow2" "$out/ownbase-node.qcow2"
-qemu-img convert -O vhdx -o subformat=dynamic "$work/node.qcow2" "$out/ownbase-node.vhdx"
-(cd "$out" && sha256sum ownbase-node.qcow2 ownbase-node.vhdx > SHA256SUMS)
+(cd "$out" && sha256sum ownbase-node.qcow2 > SHA256SUMS)
 cat "$out/SHA256SUMS"

@@ -22,9 +22,9 @@ public class Pairer(PairingClient api, IOptions<NodeHostOptions> options, ILogge
                 var bundle = await WaitForApprovalAsync(publicKey, ct);
                 if (bundle is null) continue; // expired: offer again with a new code
                 SeedWriter.Write(o.SeedDir, bundle, privateKey, o.DevSshKey);
-                var node = new PairedNode(bundle.NodeId, bundle.AgentToken, bundle.RelayEndpoint, bundle.VmCpus, bundle.VmMemoryMB);
+                var node = new PairedNode(bundle.NodeId, bundle.AgentToken, bundle.RelayEndpoint, bundle.VmCpus, bundle.VmMemoryMB, bundle.DataDiskMB);
                 node.Save(o.NodeFile);
-                File.Delete(o.PairingCodeFile);
+                File.Delete(o.PairingLinkFile);
                 logger.LogWarning("paired as node {NodeId}", node.NodeId);
                 return node;
             }
@@ -41,9 +41,9 @@ public class Pairer(PairingClient api, IOptions<NodeHostOptions> options, ILogge
         var o = options.Value;
         var start = await api.StartAsync(publicKey, o.DataDir, ct);
         var url = $"{o.ApiUrl.TrimEnd('/')}/pair?code={start.UserCode}";
-        // Warning level so it reaches the event log; the tray app will read the file and open the browser.
+        // Warning level so it reaches the event log.
         logger.LogWarning("approve this PC at {Url} (code {UserCode})", url, start.UserCode);
-        await File.WriteAllTextAsync(o.PairingCodeFile, $"{start.UserCode}\n{url}\n", ct);
+        await File.WriteAllTextAsync(o.PairingLinkFile, url + "\n", ct);
 
         while (true)
         {

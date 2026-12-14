@@ -18,6 +18,8 @@ public static class PairingEndpoints
 {
     static readonly TimeSpan PairingLifetime = TimeSpan.FromMinutes(15);
     const int PollIntervalSeconds = 5, MaxPorts = 50, MaxDiskMB = 30720, MinMemoryMB = 2048, VmOverheadMB = 1024;
+    // The data disk holds what the owner shares plus room for ext4 metadata and wings' own files.
+    const int DataDiskOverheadMB = 1024;
     public const string StartLimit = "pairing-start", OwnerLimit = "pairing-owner";
 
     /// <summary>Called by host services, which have no session: outside the cookie-authenticated /api group.</summary>
@@ -80,6 +82,7 @@ public static class PairingEndpoints
         var r = relay.Value;
         return Results.Ok(new NodeBundle(
             node.Id, agentToken, $"node-{node.Relay!.TunnelOctet}", node.CpuPercent / 100, node.MemoryMB + VmOverheadMB,
+            node.DiskMB + DataDiskOverheadMB,
             $"{r.TunnelAddress(node.Relay.TunnelOctet)}/24", r.WireGuardPublicKey, r.Endpoint, wingsConfig));
     }
 

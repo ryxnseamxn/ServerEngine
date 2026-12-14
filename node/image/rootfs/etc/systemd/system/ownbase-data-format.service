@@ -1,0 +1,13 @@
+# Formats the data disk on its first boot. It only formats a disk with no filesystem signature at all (blkid exit
+# code 2), so an existing data disk is never wiped, including when the OS disk is rebuilt on a new image.
+[Unit]
+Description=Format the OwnBase data disk if it is blank
+DefaultDependencies=no
+BindsTo=dev-disk-by\x2did-virtio\x2downbase\x2ddata.device
+After=dev-disk-by\x2did-virtio\x2downbase\x2ddata.device
+Before=var-lib-pelican.mount
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'dev=/dev/disk/by-id/virtio-ownbase-data; blkid -p "$dev"; rc=$?; if [ $rc -eq 2 ]; then exec mkfs.ext4 -q -m 0 -L ownbase-data "$dev"; fi; exit $rc'

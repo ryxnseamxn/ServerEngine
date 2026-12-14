@@ -38,7 +38,8 @@ public class VmSupervisor(IOptions<NodeHostOptions> options, Pairer pairer, ILog
         EgressFilter.Install(o.QemuExe, node.Relay);
         logger.LogInformation("egress filters installed: {Qemu} may only reach {Relay}/udp", o.QemuExe, node.Relay);
         SeedIso.Build(o.SeedDir, o.SeedIso);
-        QemuVm.EnsureOverlay(o);
+        VmDisks.EnsureOsDisk(o, logger);
+        VmDisks.EnsureDataDisk(o, node);
 
         var retry = FirstRetry;
         while (!stoppingToken.IsCancellationRequested)

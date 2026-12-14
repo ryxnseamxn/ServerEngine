@@ -8,7 +8,9 @@
 2. Installs the egress filters: WFP filters that let the bundled QEMU send only WireGuard UDP to the relay
    (isolation layer 3 in [docs/byo-node.md](../../docs/byo-node.md#isolation-layers)).
 3. Packs the per-node seed (`seed\user-data`, `seed\meta-data` in the data directory) into `seed.iso`.
-4. Creates the VM's overlay disk on the read-only base image if there isn't one.
+4. Creates the VM's two disks: the OS disk, an overlay on the read-only base image that's rebuilt whenever the base
+   image changes, and the data disk for game servers' files, created once at the size the owner shared plus 1 GB and
+   never rebuilt. So updating the image never touches game data.
 5. Runs QEMU with WHPX in a kill-on-close job object, so QEMU can't outlive the service. It restarts the VM if it
    exits, backing off from 5 seconds to 5 minutes.
 6. On service stop, presses the guest's ACPI power button over QMP and kills QEMU after 30 seconds.
@@ -22,29 +24,34 @@
 | `ApiUrl` | (required) | the app's https URL, for pairing |
 | `QemuDir` | `C:\Program Files\OwnBase\qemu` | bundled `qemu-system-x86_64.exe` and `qemu-img.exe` |
 | `BaseImage` | `C:\Program Files\OwnBase\ownbase-node.qcow2` | the image from `node/image` |
-| `DataDir` | `C:\ProgramData\OwnBase\node` | `node.json`, seed, `seed.iso`, overlay disk, `serial.log` |
+| `DataDir` | `C:\ProgramData\OwnBase\node` | `node.json`, seed, `seed.iso`, `os.qcow2`, `data.qcow2`, `serial.log` |
 | `DevSshPort`, `DevSshKey` | none | development only: forward `127.0.0.1:port` to the VM's SSH, for a `dev` user with this key |
 
 The VM's CPUs and memory come from pairing (what the owner chose to share, plus 1 GB for the VM itself).
 
-The data directory holds the agent token, the tunnel private key and the wings token, so only SYSTEM and Administrators may read it:
-`icacls C:\ProgramData\OwnBase /inheritance:r /grant:r SYSTEM:(OI)(CI)F Administrators:(OI)(CI)F`.
+The data directory holds the agent token, the tunnel private key and the wings token, so `install` limits it to SYSTEM
+and Administrators. While the PC waits to be paired, the approval link is in `C:\ProgramData\OwnBase\pairing-link.txt`,
+outside it, where the signed-in user can read it.
 
-## Build and install
+## Setup commands
+
+The installer ([`node/installer`](../installer)) runs these elevated. Each is safe to run again.
+
+| Command | |
+|---|---|
+| `check` | prints whether the PC can host; the exit code says what's missing (`Setup/Prerequisites.cs`): 0 ready, 10 Windows Hypervisor Platform off, 11 virtualization off in the BIOS, 12 Windows too old, 13 restart needed |
+| `install` | locks the data directory, creates or updates the `OwnBaseNode` service (delayed auto-start, restart on failure) and starts it |
+| `stop` | stops the service, before an upgrade replaces its files |
+| `uninstall [--delete-data]` | stops and deletes the service and removes the egress filters; the VM's disks stay unless `--delete-data` |
+| `remove-filters` | removes only the egress filters |
+
+## Build
 
 ```sh
 dotnet publish node/host -c Release --self-contained -p:PublishSingleFile=true -o out/host
 ```
 
-```powershell
-sc.exe create OwnBaseNode binPath= "C:\Program Files\OwnBase\ownbase-node-host.exe" start= auto DisplayName= "OwnBase node"
-sc.exe failure OwnBaseNode reset= 3600 actions= restart/10000/restart/60000/restart/300000
-sc.exe failureflag OwnBaseNode 1   # a crash exits non-zero; count that as a failure, not a clean stop
-Start-Service OwnBaseNode
-```
-
-Uninstall: stop and delete the service, then `ownbase-node-host.exe remove-filters`. Logs go to the Application event
-log (warnings and errors), the guest console to `serial.log`.
+Logs go to the Application event log (warnings and errors), the guest console to `serial.log`.
 
 ## Tested (2026-12-13, Windows 11 Pro, QEMU 20261211)
 

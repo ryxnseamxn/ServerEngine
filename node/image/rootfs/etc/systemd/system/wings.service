@@ -4,6 +4,8 @@ After=docker.service
 Requires=docker.service
 PartOf=docker.service
 ConditionPathExists=/etc/pelican/config.yml
+# Never write game data to the OS disk: no data disk, no wings.
+RequiresMountsFor=/var/lib/pelican
 
 [Service]
 User=root

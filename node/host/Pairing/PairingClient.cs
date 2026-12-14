@@ -7,7 +7,7 @@ public record PairingStart(string DeviceCode, string UserCode, int ExpiresIn, in
 
 /// <summary>What the API returns once the owner approves: everything needed to write the seed and run the VM.</summary>
 public record NodeBundle(
-    int NodeId, string AgentToken, string Hostname, int VmCpus, int VmMemoryMB,
+    int NodeId, string AgentToken, string Hostname, int VmCpus, int VmMemoryMB, int DataDiskMB,
     string TunnelAddress, string RelayPublicKey, string RelayEndpoint, string WingsConfig);
 
 public enum PollResult { Pending, Expired }

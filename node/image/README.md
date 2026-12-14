@@ -1,7 +1,7 @@
 # Node VM image
 
-`build.sh` turns a pinned Ubuntu 24.04 cloud image into the node VM's disk, as `ownbase-node.qcow2` (QEMU) and
-`ownbase-node.vhdx` (Hyper-V). Run it on Linux x86_64 with `libguestfs-tools` and `qemu-utils` installed:
+`build.sh` turns a pinned Ubuntu 24.04 cloud image into the node VM's OS disk, `ownbase-node.qcow2` (compressed, for
+QEMU). Run it on Linux x86_64 with `libguestfs-tools` and `qemu-utils` installed:
 
 ```sh
 bash node/image/build.sh            # writes node/image/out/
@@ -10,9 +10,11 @@ bash node/image/build.sh            # writes node/image/out/
 ## What's baked in
 
 - Docker (Ubuntu's `docker.io`) with an explicit bridge subnet and the tunnel MTU (`/etc/docker/daemon.json`).
-- wings v1.0.0 and its systemd unit. It starts once `/etc/pelican/config.yml` exists.
-- One uplink config for both hypervisors: the NIC (virtio or Hyper-V) gets `10.0.2.15/24` on the host NAT, with
-  no default route.
+- wings v1.0.0 and its systemd unit. It starts once `/etc/pelican/config.yml` exists and the data disk is mounted.
+- The data disk: the second virtio disk, serial `ownbase-data`, mounted at `/var/lib/pelican` (game servers' files,
+  wings' state). `ownbase-data-format.service` formats it on its first boot, only if it has no filesystem at all, so
+  replacing the OS disk with a newer image keeps every server's files.
+- The uplink config: the NIC gets `10.0.2.15/24` on QEMU's user-mode NAT, with no default route.
 - Kernel options `nousershstk ibt=off`, which keep QEMU+WHPX from crashing the guest (see
   [`docs/byo-node.md`](../../docs/byo-node.md)).
 - No self-updates: `unattended-upgrades` and snapd removed, apt timers masked. Nodes update by installing a newer image.

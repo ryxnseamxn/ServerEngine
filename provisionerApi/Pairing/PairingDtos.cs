@@ -16,5 +16,5 @@ public record PairingApproveRequest(string Name, int Cpus, int MemoryMB, int Dis
 
 /// <summary>Everything the host service needs to write the seed and run the VM. Returned once.</summary>
 public record NodeBundle(
-    int NodeId, string AgentToken, string Hostname, int VmCpus, int VmMemoryMB,
+    int NodeId, string AgentToken, string Hostname, int VmCpus, int VmMemoryMB, int DataDiskMB,
     string TunnelAddress, string RelayPublicKey, string RelayEndpoint, string WingsConfig);

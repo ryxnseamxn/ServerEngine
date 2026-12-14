@@ -1,7 +1,7 @@
 # Bring-your-own node (Windows)
 
-Status: design draft, early benchmarks (2026-11-26), and a hand-built Windows VM node that players reached
-through the relay (2026-12-11, see "Windows VM test" below). The installer, agent and pairing aren't built yet.
+Status: pairing, the relay agent and the host service are built and tested end to end (2026-12-14: a PC paired
+through `/pair`, a rented Paper server answered players at the relay). The installer is built, not yet tested.
 
 ## Goal
 
@@ -79,11 +79,11 @@ gaming, ISP terms of service, and our ToS/liability still need handling.
 6. Tray app: status, pause hosting, RAM slider, uninstall.
 
 Build pieces:
-- **Installer:** Inno Setup or WiX.
-- **Windows service:** [`node/host`](../node/host/README.md) (.NET), runs and isolates the VM; pairing not yet wired in.
+- **Installer:** [`node/installer`](../node/installer/README.md), Inno Setup around the host service's setup commands.
+- **Windows service:** [`node/host`](../node/host/README.md) (.NET), pairs the PC, runs and isolates the VM.
 - **Tray app:** .NET, not started.
-- **VM image:** [`node/image/build.sh`](../node/image/build.sh), a pinned Ubuntu cloud image customized with `virt-customize`; to run in CI.
-- **API:** pairing endpoints, a node-agent token, and per-node WireGuard config.
+- **VM image:** [`node/image/build.sh`](../node/image/build.sh), a pinned Ubuntu cloud image customized with `virt-customize`, built in CI. Game data lives on a second disk, so the OS image can be replaced.
+- **API:** pairing endpoints, a node-agent token, and per-node WireGuard config ([node-pairing.md](node-pairing.md)).
 
 Hoops that can't be removed: admin rights, sometimes one reboot, and BIOS virtualization (detect and guide).
 

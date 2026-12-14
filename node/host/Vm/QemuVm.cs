@@ -3,10 +3,11 @@ using NodeHost.Pairing;
 
 namespace NodeHost.Vm;
 
-/// <summary>One run of the node VM: a QEMU process with WHPX, the overlay disk, the seed and user-mode networking.</summary>
+/// <summary>One run of the node VM: a QEMU process with WHPX, the OS and data disks, the seed and user-mode networking.</summary>
 public sealed class QemuVm : IAsyncDisposable
 {
     const string QmpPipe = "ownbase-node-qmp";
+    const string DataDiskSerial = "ownbase-data"; // the guest mounts /dev/disk/by-id/virtio-ownbase-data (node/image)
     static readonly TimeSpan QmpConnectTimeout = TimeSpan.FromSeconds(30);
 
     readonly Process _process;
@@ -18,18 +19,6 @@ public sealed class QemuVm : IAsyncDisposable
         _process = process;
         _job = job;
         _qmp = qmp;
-    }
-
-    public static void EnsureOverlay(NodeHostOptions o)
-    {
-        if (File.Exists(o.OverlayDisk)) return;
-        var create = Process.Start(new ProcessStartInfo(o.QemuImgExe)
-        {
-            ArgumentList = { "create", "-q", "-f", "qcow2", "-F", "qcow2", "-b", o.BaseImage, o.OverlayDisk },
-            UseShellExecute = false,
-        })!;
-        create.WaitForExit();
-        if (create.ExitCode != 0) throw new InvalidOperationException($"qemu-img create exited with {create.ExitCode}");
     }
 
     public static async Task<QemuVm> StartAsync(NodeHostOptions o, PairedNode node, CancellationToken ct)
@@ -62,7 +51,8 @@ public sealed class QemuVm : IAsyncDisposable
         {
             "-name", "ownbase-node", "-accel", "whpx", "-machine", "q35",
             "-smp", node.VmCpus.ToString(), "-m", node.VmMemoryMB.ToString(),
-            "-drive", $"file={o.OverlayDisk},if=virtio",
+            "-drive", $"file={o.OsDisk},if=virtio",
+            "-drive", $"file={o.DataDisk},if=virtio,serial={DataDiskSerial}",
             "-drive", $"file={o.SeedIso},media=cdrom,readonly=on",
             "-netdev", netdev, "-device", "virtio-net-pci,netdev=n0",
             "-display", "none", "-serial", $"file:{o.SerialLog}",

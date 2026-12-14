@@ -1,0 +1,78 @@
+name: Node release
+
+# Push a tag like node-v0.1.0 to publish a GitHub release with the node image and the Windows installer. The
+# installer downloads the image from that same release, checked against the SHA-256 compiled into it.
+on:
+  push:
+    tags: ["node-v*"]
+
+permissions:
+  contents: write
+
+env:
+  API_URL: https://app-production-53c2c342.up.railway.app
+
+jobs:
+  image:
+    uses: ./.github/workflows/node-image.yml
+
+  installer:
+    needs: image
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ownbase-node
+          path: image
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Version and image
+        id: meta
+        shell: pwsh
+        run: |
+          $version = '${{ github.ref_name }}'.Substring('node-v'.Length)
+          $image = "ownbase-node-$version.qcow2"
+          Move-Item image\ownbase-node.qcow2 "image\$image"
+          $sha = (Get-FileHash "image\$image" -Algorithm SHA256).Hash.ToLower()
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "image=$image" >> $env:GITHUB_OUTPUT
+          "sha256=$sha" >> $env:GITHUB_OUTPUT
+          "image_url=https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/$image" >> $env:GITHUB_OUTPUT
+          "{0:N0} MB" -f ((Get-Item "image\$image").Length / 1MB)
+
+      - name: Publish the host service
+        run: dotnet publish node/host -c Release --self-contained -p:PublishSingleFile=true -o out/host
+
+      - name: Fetch QEMU
+        shell: pwsh
+        run: node/installer/fetch-qemu.ps1 -Out out/qemu
+
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp `
+            "/DVersion=${{ steps.meta.outputs.version }}" `
+            "/DImageUrl=${{ steps.meta.outputs.image_url }}" `
+            "/DImageSha256=${{ steps.meta.outputs.sha256 }}" `
+            "/DApiUrl=${{ env.API_URL }}" `
+            "/DHostDir=$PWD\out\host" "/DQemuDir=$PWD\out\qemu" `
+            /O"$PWD\out" node\installer\ownbase-node.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $setup = "out\OwnBaseNodeSetup-${{ steps.meta.outputs.version }}.exe"
+          Get-FileHash $setup, "image\${{ steps.meta.outputs.image }}" -Algorithm SHA256 |
+            ForEach-Object { "{0}  {1}" -f $_.Hash.ToLower(), (Split-Path $_.Path -Leaf) } | Set-Content SHA256SUMS
+          gh release create '${{ github.ref_name }}' $setup "image\${{ steps.meta.outputs.image }}" SHA256SUMS `
+            --title "OwnBase node ${{ steps.meta.outputs.version }}" --prerelease `
+            --notes "Windows installer for an OwnBase node. Unsigned: Windows shows a SmartScreen warning."
