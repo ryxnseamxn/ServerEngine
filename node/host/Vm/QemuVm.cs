@@ -8,7 +8,7 @@ public sealed class QemuVm : IAsyncDisposable
 {
     const string QmpPipe = "ownbase-node-qmp";
     const string DataDiskSerial = "ownbase-data"; // the guest mounts /dev/disk/by-id/virtio-ownbase-data (node/image)
-    static readonly TimeSpan QmpConnectTimeout = TimeSpan.FromSeconds(30);
+    static readonly TimeSpan QmpConnectTimeout = TimeSpan.FromSeconds(30), QemuExitWait = TimeSpan.FromSeconds(2);
 
     readonly Process _process;
     readonly KillOnCloseJob _job;
@@ -30,10 +30,13 @@ public sealed class QemuVm : IAsyncDisposable
         {
             return new QemuVm(process, job, await QmpSession.ConnectAsync(QmpPipe, QmpConnectTimeout, ct));
         }
-        catch
+        catch (Exception e)
         {
+            // QEMU parses most of its arguments only once the pipe is connected, so a bad one shows up here.
+            var exited = e is not OperationCanceledException && process.WaitForExit(QemuExitWait);
             job.Dispose(); // kills QEMU
-            process.Dispose();
+            using (process)
+                if (exited) throw new InvalidOperationException($"QEMU exited with code {process.ExitCode}: {process.StandardError.ReadToEnd().Trim()}", e);
             throw;
         }
     }
@@ -51,8 +54,12 @@ public sealed class QemuVm : IAsyncDisposable
         {
             "-name", "ownbase-node", "-accel", "whpx", "-machine", "q35",
             "-smp", node.VmCpus.ToString(), "-m", node.VmMemoryMB.ToString(),
-            "-drive", $"file={o.OsDisk},if=virtio",
-            "-drive", $"file={o.DataDisk},if=virtio,serial={DataDiskSerial}",
+            // QEMU 9+ takes a disk's serial on the device, not on -drive. With the disks as devices the firmware
+            // no longer picks the OS disk on its own, so it gets bootindex 0.
+            "-drive", $"file={o.OsDisk},if=none,id=os",
+            "-device", "virtio-blk-pci,drive=os,bootindex=0",
+            "-drive", $"file={o.DataDisk},if=none,id=data",
+            "-device", $"virtio-blk-pci,drive=data,serial={DataDiskSerial}",
             "-drive", $"file={o.SeedIso},media=cdrom,readonly=on",
             "-netdev", netdev, "-device", "virtio-net-pci,netdev=n0",
             "-display", "none", "-serial", $"file:{o.SerialLog}",

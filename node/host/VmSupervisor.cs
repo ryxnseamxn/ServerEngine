@@ -1,3 +1,4 @@
+using System.ServiceProcess;
 using Microsoft.Extensions.Options;
 using NodeHost.Egress;
 using NodeHost.Pairing;
@@ -9,7 +10,8 @@ namespace NodeHost;
 /// Keeps the node VM running: pairs the PC if it isn't yet, installs the egress filters, then builds the seed ISO and
 /// disk and runs QEMU, restarting it with backoff.
 /// </summary>
-public class VmSupervisor(IOptions<NodeHostOptions> options, Pairer pairer, ILogger<VmSupervisor> logger) : BackgroundService
+public class VmSupervisor(IOptions<NodeHostOptions> options, Pairer pairer, IHostLifetime lifetime, ILogger<VmSupervisor> logger)
+    : BackgroundService
 {
     static readonly TimeSpan FirstRetry = TimeSpan.FromSeconds(5), MaxRetry = TimeSpan.FromMinutes(5);
     static readonly TimeSpan HealthyRun = TimeSpan.FromMinutes(10), ShutdownGrace = TimeSpan.FromSeconds(30);
@@ -22,10 +24,11 @@ public class VmSupervisor(IOptions<NodeHostOptions> options, Pairer pairer, ILog
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            // A non-zero exit code makes Windows count the stop as a failure and apply the service's restart actions
-            // (with `sc.exe failureflag OwnBaseNode 1`); otherwise the host's shutdown looks like a clean stop.
+            // Windows applies the service's restart actions to a stop that reports a non-zero exit code (with
+            // `sc.exe failureflag OwnBaseNode 1`). The service reports ServiceBase.ExitCode, not the process's.
             logger.LogCritical(e, "the node host failed");
             Environment.ExitCode = 1;
+            if (lifetime is ServiceBase service) service.ExitCode = 1;
             throw;
         }
     }
