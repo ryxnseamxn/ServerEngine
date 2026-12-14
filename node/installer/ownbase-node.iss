@@ -48,6 +48,7 @@ const
   NeedsPlatformCode = 10;
   VirtualizationOffCode = 11;
   NeedsRestartCode = 13;
+  NewParagraph = #13#10#13#10;
 
 var
   DownloadPage: TDownloadWizardPage;
@@ -83,7 +84,7 @@ begin
     NeedsRestartCode: RestartNeeded := True;
     VirtualizationOffCode:
       begin
-        MsgBox('Virtualization is turned off in this PC''s BIOS/UEFI settings.' + #13#10#13#10 +
+        MsgBox('Virtualization is turned off in this PC''s BIOS/UEFI settings.' + NewParagraph +
           'Turn on Intel VT-x or AMD-V (sometimes called SVM Mode), then run setup again.', mbCriticalError, MB_OK);
         Result := False;
       end;
@@ -216,7 +217,7 @@ begin
       'Open "Pair this PC" from the Start menu to approve this PC in your account.'
   else
     WizardForm.FinishedLabel.Caption := 'OwnBase is installed. Approve this PC in your account to start hosting:' +
-      #13#10#13#10 + Link + #13#10#13#10 + 'The link opens when you click Finish. You can open it again later ' +
+      NewParagraph + Link + NewParagraph + 'The link opens when you click Finish. You can open it again later ' +
       'with "Pair this PC" in the Start menu.';
 end;
 
@@ -232,7 +233,7 @@ end;
 function InitializeUninstall: Boolean;
 begin
   Result := True;
-  DeleteData := MsgBox('Also delete this PC''s game servers and their worlds?' + #13#10#13#10 +
+  DeleteData := MsgBox('Also delete this PC''s game servers and their worlds?' + NewParagraph +
     'Choose No to keep them, so they come back if you install OwnBase again.', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
 end;
 
