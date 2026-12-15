@@ -96,6 +96,17 @@ installer is public until you finish it.
    railway variables --service app --set "Pelican__ClientKey=<client key>"
    ```
 
+10. **Panel sign-in.** Customers sign in to the panel with their OwnBase (ZITADEL) account through the plugin in
+    `deploy/panel/plugins/zitadel`. In the ZITADEL console, in the same project, create a second **Web** app with
+    authentication method **Code**:
+    - Redirect URI `https://<panel domain>/auth/oauth/callback/zitadel`, post-logout URI `https://<panel domain>/`
+    - Development Mode **off**
+    ```sh
+    railway variables --service panel --set "OAUTH_ZITADEL_CLIENT_ID=<client id>" --set "OAUTH_ZITADEL_CLIENT_SECRET=<client secret>"
+    ```
+    The other `OAUTH_ZITADEL_*` settings are in `railway.ts`. The panel links a ZITADEL account to the panel user
+    with the same verified email and never creates users itself.
+
 After that, pushes to the default branch redeploy. Change infrastructure by editing `railway.ts`, then
 `railway config plan` and `railway config apply`.
 

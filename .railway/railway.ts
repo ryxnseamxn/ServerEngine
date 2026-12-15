@@ -58,6 +58,15 @@ export default defineRailway(() => {
       BEHIND_PROXY: 'true',
       TRUSTED_PROXIES: '*',
       TRUSTED_PROXY_RANGES: '0.0.0.0/0 ::/0',
+      // "Sign in with OwnBase": the Zitadel plugin (deploy/panel/plugins/zitadel). A panel user is linked to a
+      // Zitadel account by verified email; the app creates panel users, so the panel never creates them itself.
+      OAUTH_ZITADEL_ENABLED: 'true',
+      OAUTH_ZITADEL_BASE_URL: AUTH_URL,
+      OAUTH_ZITADEL_CLIENT_ID: preserve(),
+      OAUTH_ZITADEL_CLIENT_SECRET: preserve(),
+      OAUTH_ZITADEL_SHOULD_LINK_MISSING_USERS: 'true',
+      OAUTH_ZITADEL_SHOULD_CREATE_MISSING_USERS: 'false',
+      OAUTH_ZITADEL_DISPLAY_NAME: 'OwnBase',
     },
   });
 

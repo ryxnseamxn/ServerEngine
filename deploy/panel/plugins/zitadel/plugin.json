@@ -1,0 +1,20 @@
+{
+    "id": "zitadel",
+    "name": "Zitadel",
+    "author": "OwnBase",
+    "version": "1.0.0",
+    "description": "Sign in to the panel with the same Zitadel account as the OwnBase app.",
+    "category": "plugin",
+    "url": "",
+    "update_url": "",
+    "namespace": "OwnBase\\Zitadel",
+    "class": "ZitadelPlugin",
+    "panels": null,
+    "panel_version": null,
+    "api_version": 1,
+    "composer_packages": null,
+    "meta": {
+        "status": "enabled",
+        "status_message": null
+    }
+}
