@@ -90,8 +90,9 @@ installer is public until you finish it.
    ```
    Until this is set the app runs in dry-run mode.
 
-   Start, stop and restart use Pelican's client API, which needs a client key of the user that owns the servers
-   (`Pelican__OwnerUserId`). Signed in to the panel as that user, create one under your profile's API keys, then:
+   Each renter gets their own panel account, which owns their servers. Start, stop and restart use Pelican's
+   client API, so the app needs a client key that can reach every server: signed in to the panel as a root admin,
+   create one under your profile's API keys, then:
    ```sh
    railway variables --service app --set "Pelican__ClientKey=<client key>"
    ```

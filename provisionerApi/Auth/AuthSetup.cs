@@ -52,6 +52,8 @@ public static class AuthSetup
         o.GetClaimsFromUserInfoEndpoint = true;
         // Roles come from userinfo; the project needs "Assert Roles on Authentication" enabled.
         o.ClaimActions.Add(new ZitadelRolesClaimAction());
+        // The panel account is created for this email, so only a verified one will do.
+        o.ClaimActions.MapUniqueJsonKey("email_verified", "email_verified");
         // Keeps the id_token so sign-out can pass it to Zitadel as id_token_hint.
         o.SaveTokens = true;
 

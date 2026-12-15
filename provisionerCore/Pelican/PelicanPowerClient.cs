@@ -12,7 +12,7 @@ public enum PowerSignal
 
 /// <summary>
 /// Starts, stops and restarts servers. Pelican only exposes power actions in its client API, which takes a
-/// client key belonging to the panel user that owns the servers, not the application key.
+/// client key rather than the application key. Renters own their servers, so the key is a root admin's.
 /// </summary>
 public class PelicanPowerClient(HttpClient http, PelicanOptions options, ILogger<PelicanPowerClient> logger)
 {
@@ -25,7 +25,7 @@ public class PelicanPowerClient(HttpClient http, PelicanOptions options, ILogger
         }
         if (string.IsNullOrWhiteSpace(options.ClientKey))
             throw new InvalidOperationException(
-                "Pelican:ClientKey is not configured; create a client API key for the panel user that owns the servers");
+                "Pelican:ClientKey is not configured; create a client API key for a root admin panel user");
 
         using var req = new HttpRequestMessage(
             HttpMethod.Post, $"{options.Url.TrimEnd('/')}/api/client/servers/{serverUuid}/power");

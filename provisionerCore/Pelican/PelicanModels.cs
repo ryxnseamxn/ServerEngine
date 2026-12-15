@@ -7,7 +7,6 @@ public class PelicanOptions
     public string Url { get; set; } = "";
     public string? ApplicationKey { get; set; }
     public string? ClientKey { get; set; }
-    public int? OwnerUserId { get; set; }
 }
 
 public class PelicanAllocation

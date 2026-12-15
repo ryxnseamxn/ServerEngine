@@ -9,7 +9,7 @@ namespace ProvisionerApi.Provisioning;
 /// <summary>Applies provisioning/lifecycle to a rental against the Pelican panel.</summary>
 public class RentalProcessor(
     IDbContextFactory<AppDbContext> dbFactory, IPelicanClient pelican, PelicanPowerClient power,
-    PelicanOptions options, ILogger<RentalProcessor> logger)
+    PelicanUserClient users, ILogger<RentalProcessor> logger)
 {
     public async Task ProvisionAsync(int rentalId, CancellationToken ct)
     {
@@ -46,10 +46,9 @@ public class RentalProcessor(
         logger.LogInformation("rental {RentalId}: picked allocation {AllocationId} ({Ip}:{Port})",
             rental.Id, allocation.Id, allocation.Ip, allocation.Port);
 
-        var ownerId = options.OwnerUserId ?? 0;
-        if (ownerId == 0 && !pelican.DryRun)
-            throw new InvalidOperationException(
-                "Pelican owner user id is not configured (Pelican:OwnerUserId); create a panel service user and set it in .env");
+        var email = rental.TenantEmail
+            ?? throw new InvalidOperationException($"rental {rental.Id} has no renter email for the panel account");
+        var ownerId = await users.EnsureUserAsync(rental.Tenant, email, ct);
 
         var request = BuildCreateRequest(rental, allocation, ownerId, await StartupAsync(rental, ct));
         var created = await pelican.CreateServerAsync(request, ct);

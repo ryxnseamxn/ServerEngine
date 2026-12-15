@@ -21,6 +21,9 @@ public static class RentalEndpoints
                 return Results.NotFound($"Template {req.TemplateId} not found or inactive");
             if (template.RequiresEula && !req.AcceptEula)
                 return Results.BadRequest("Accept the EULA to rent this server.");
+            if (user.GetVerifiedEmail() is not { } email)
+                return Results.BadRequest(
+                    "Your server's control panel needs a verified email. Verify your email, then sign out and in again.");
 
             var node = await db.Nodes.UsableBy(user.GetSubject()).FirstOrDefaultAsync(n => n.Id == req.NodeId, ct);
             if (node is null)
@@ -31,6 +34,7 @@ public static class RentalEndpoints
             var rental = new Rental
             {
                 Tenant = user.GetSubject(),
+                TenantEmail = email,
                 Template = template,
                 Node = node,
                 Status = RentalStatus.Queued,

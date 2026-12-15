@@ -4,6 +4,8 @@ public class Rental
 {
     public int Id { get; set; }
     public string Tenant { get; set; } = "";
+    /// <summary>The renter's verified email when they rented; their panel account is found or created by it.</summary>
+    public string? TenantEmail { get; set; }
     public int TemplateId { get; set; }
     public Template Template { get; set; } = null!;
     public int NodeId { get; set; }

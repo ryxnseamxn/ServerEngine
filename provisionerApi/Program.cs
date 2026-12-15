@@ -19,6 +19,7 @@ builder.Services.AddProvisionerData(connStr);
 builder.Services.AddSingleton(builder.Configuration.GetSection("Pelican").Get<PelicanOptions>() ?? new PelicanOptions());
 builder.Services.AddHttpClient<IPelicanClient, PelicanApplicationClient>();
 builder.Services.AddHttpClient<PelicanPowerClient>();
+builder.Services.AddHttpClient<PelicanUserClient>();
 builder.Services.AddHttpClient<PelicanNodeClient>();
 builder.Services.Configure<RelayOptions>(builder.Configuration.GetSection(RelayOptions.Section));
 builder.Services.AddScoped<PairedNodeFactory>();
