@@ -1,7 +1,12 @@
 # Bring-your-own node (Windows)
 
 Status: pairing, the relay agent and the host service are built and tested end to end (2026-12-14: a PC paired
-through `/pair`, a rented Paper server answered players at the relay). The installer is built, not yet tested.
+through `/pair`, a rented Paper server answered players at the relay). The installer is tested on Windows 11
+(2026-12-15: install, pair, rent, and an upgrade that rebuilt the OS disk and kept the data disk).
+
+The API's heartbeat (`provisionerApi/Relay/NodeHeartbeat.cs`) probes each paired node's wings through the relay every
+15 seconds, the way Pelican reaches it. A node it hasn't reached in 45 seconds shows as offline and can't be rented
+on, and a provision whose node is unreachable waits up to 5 minutes for it before failing.
 
 ## Goal
 

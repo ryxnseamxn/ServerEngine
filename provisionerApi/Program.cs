@@ -26,6 +26,8 @@ builder.Services.AddPairingRateLimits();
 builder.Services.AddSingleton<RentalProcessor>();
 builder.Services.AddSingleton<JobSignal>();
 builder.Services.AddHostedService<JobProcessor>();
+builder.Services.AddHttpClient(nameof(NodeHeartbeat));
+builder.Services.AddHostedService<NodeHeartbeat>();
 
 builder.Services.AddDataProtection().PersistKeysToDbContext<AppDbContext>();
 builder.Services.AddZitadelAuth(builder.Configuration);

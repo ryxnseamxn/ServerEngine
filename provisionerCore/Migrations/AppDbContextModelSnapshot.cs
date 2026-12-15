@@ -62,6 +62,9 @@ namespace provisionerCore.Migrations
                     b.Property<int>("DiskMB")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime?>("LastSeenAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("MemoryMB")
                         .HasColumnType("integer");
 
@@ -225,6 +228,9 @@ namespace provisionerCore.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("NotBefore")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("RentalId")

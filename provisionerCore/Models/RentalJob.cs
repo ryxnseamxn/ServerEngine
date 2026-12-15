@@ -12,4 +12,7 @@ public class RentalJob
     public RentalAction Action { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? CompletedAt { get; set; }
+
+    /// <summary>Not claimed before this time: a provision waiting for its node to come online.</summary>
+    public DateTime? NotBefore { get; set; }
 }

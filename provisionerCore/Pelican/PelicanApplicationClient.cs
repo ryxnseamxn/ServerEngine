@@ -129,6 +129,9 @@ public class PelicanApplicationClient(
         req.Content = JsonContent.Create(request, options: Json.Options);
         using var resp = await http.SendAsync(req, ct);
         var body = await resp.Content.ReadAsStringAsync(ct);
+        // Pelican rolls the server back when it can't reach the node's wings, so the create is safe to retry.
+        if (resp.StatusCode == System.Net.HttpStatusCode.InternalServerError && body.Contains("\"ConnectionException\""))
+            throw new NodeUnreachableException();
         if (!resp.IsSuccessStatusCode)
             throw new HttpRequestException($"Pelican create server failed: {(int)resp.StatusCode} {body}");
         return ParseServerInfo(body);

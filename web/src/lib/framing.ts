@@ -36,6 +36,9 @@ export type Node = {
   cpuPercent: number;
   /** A PC its owner paired; the API only ever returns the caller's own. */
   isPaired: boolean;
+  /** The heartbeat reached it recently; operator nodes are always online. */
+  isOnline: boolean;
+  lastSeenAt: string | null;
 };
 
 /** A PC waiting for its owner's approval (device-code pairing). */

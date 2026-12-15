@@ -42,6 +42,7 @@ export function MyPcsBox({ nodes, onUnpaired }: { nodes: Node[] | null; onUnpair
           {pcs.map((pc) => (
             <li key={pc.id}>
               <span className="text-sm font-bold text-ink">{pc.name}</span>
+              <OnlineChip pc={pc} />
               <button type="button" className="btn btn-alt float-right !px-3 !py-1 text-sm"
                 disabled={busyId === pc.id} onClick={() => void unpair(pc)}>
                 {busyId === pc.id ? "Unpairing…" : "Unpair"}
@@ -60,5 +61,15 @@ export function MyPcsBox({ nodes, onUnpaired }: { nodes: Node[] | null; onUnpair
         </span>
       ) : null}
     </section>
+  );
+}
+
+function OnlineChip({ pc }: { pc: Node }) {
+  const lastSeen = pc.lastSeenAt ? `Last seen ${new Date(pc.lastSeenAt).toLocaleString()}` : "Never seen online";
+  return (
+    <span className={`chip ${pc.isOnline ? "chip-ok" : "chip-muted"} ml-2`} title={lastSeen}>
+      <span className="chip-dot" />
+      {pc.isOnline ? "Online" : "Offline"}
+    </span>
   );
 }

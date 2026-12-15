@@ -20,6 +20,15 @@ public class Node
 
     /// <summary>SHA-256 of the token the PC's host service authenticates with.</summary>
     public string? AgentTokenHash { get; set; }
+
+    /// <summary>When the heartbeat last reached this paired node's wings through the relay.</summary>
+    public DateTime? LastSeenAt { get; set; }
+
+    /// <summary>How long a paired node counts as online after the heartbeat last reached it (a few missed probes).</summary>
+    public static readonly TimeSpan OnlineWindow = TimeSpan.FromSeconds(45);
+
+    /// <summary>Operator nodes have no heartbeat and count as online.</summary>
+    public bool IsOnline(DateTime now) => Relay is null || LastSeenAt > now - OnlineWindow;
 }
 
 /// <summary>Where a node sits on the relay: its tunnel address, its WireGuard key and its block of public ports.</summary>

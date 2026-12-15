@@ -24,7 +24,7 @@ public class PairedNodeFactory(AppDbContext db, PelicanNodeClient pelican, IOpti
             PortStart = FreePortBlock(taken, req.PortCount),
             PortCount = req.PortCount,
         };
-        var spec = new PelicanNodeSpec(req.Name, $"n{link.TunnelOctet}.{_relay.NodesDomain}", req.MemoryMB, req.DiskMB, req.Cpus * 100);
+        var spec = new PelicanNodeSpec(req.Name, _relay.NodeHost(link.TunnelOctet), req.MemoryMB, req.DiskMB, req.Cpus * 100);
 
         int pelicanId = await pelican.CreateNodeAsync(spec, ct);
         try

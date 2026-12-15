@@ -25,6 +25,8 @@ public static class RentalEndpoints
             var node = await db.Nodes.UsableBy(user.GetSubject()).FirstOrDefaultAsync(n => n.Id == req.NodeId, ct);
             if (node is null)
                 return Results.NotFound($"Node {req.NodeId} not found");
+            if (!node.IsOnline(DateTime.UtcNow))
+                return Results.Conflict($"{node.Name} is offline. Make sure the PC is on and OwnBase is running, then try again.");
 
             var rental = new Rental
             {

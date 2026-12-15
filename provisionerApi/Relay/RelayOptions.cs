@@ -20,4 +20,5 @@ public class RelayOptions
 
     public string Endpoint => $"{PublicIp}:{WireGuardPort}";
     public string TunnelAddress(int octet) => $"{TunnelPrefix}.{octet}";
+    public string NodeHost(int octet) => $"n{octet}.{NodesDomain}";
 }

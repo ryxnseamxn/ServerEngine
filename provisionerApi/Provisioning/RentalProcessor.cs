@@ -30,6 +30,8 @@ public class RentalProcessor(
             return;
         }
 
+        if (!rental.Node.IsOnline(DateTime.UtcNow)) throw new NodeUnreachableException();
+
         var nodeId = rental.Node.PelicanNodeId
             ?? throw new InvalidOperationException(
                 $"node '{rental.Node.Name}' has no PelicanNodeId; set it in the panel");

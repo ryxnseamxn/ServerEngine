@@ -24,9 +24,9 @@ export function CreateModal({
 
   if (!isOpen) return null;
 
-  // Default to the first option until the user picks one.
+  // Default to the first option (the first online node) until the user picks one.
   const selectedTemplate = templates?.find((t) => t.id === templateId) ?? templates?.[0];
-  const selectedNode = nodes?.find((n) => n.id === nodeId) ?? nodes?.[0];
+  const selectedNode = nodes?.find((n) => n.id === nodeId) ?? nodes?.find((n) => n.isOnline);
   const isEulaMissing = Boolean(selectedTemplate?.requiresEula) && !isEulaAccepted;
 
   const chooseTemplate = (id: number) => {
@@ -109,8 +109,8 @@ export function CreateModal({
             {nodes === null ? <option value="">Loading…</option> : null}
             {nodes?.length === 0 ? <option value="">No nodes</option> : null}
             {nodes?.map((n) => (
-              <option key={n.id} value={n.id}>
-                {n.name} {n.pool ? `(${n.pool})` : ""} · {n.state}
+              <option key={n.id} value={n.id} disabled={!n.isOnline}>
+                {n.name} {n.pool ? `(${n.pool})` : ""} · {n.isOnline ? n.state : "offline"}
               </option>
             ))}
           </select>
