@@ -60,13 +60,8 @@ export function PairForm({ details, onApproved }: { details: PairingDetails; onA
           onChange={set("portCount")} hint={`1 to ${MAX_PORTS}; each server uses at least one`} />
       </div>
       <footer className="mt-2 flex flex-wrap items-center justify-end gap-3">
-        {error ? (
-          <span className="chip chip-err mr-auto">
-            <span className="chip-dot" />
-            {error}
-          </span>
-        ) : null}
-        <button type="button" className="btn btn-red" disabled={isSaving} onClick={() => void approve()}>
+        {error ? <p className="alert alert-err mr-auto" role="alert">{error}</p> : null}
+        <button type="button" className="btn btn-primary" disabled={isSaving} onClick={() => void approve()}>
           {isSaving ? "Approving…" : "Approve this PC"}
         </button>
       </footer>

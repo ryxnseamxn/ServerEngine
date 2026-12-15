@@ -1,310 +1,604 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: custom · redesign: full · idea: "your own PCs as warm, friendly machines, not a cold cloud console" · vibe: "warm seventies den, calm modern tool"
+ * paper: oklch(95.5% 0.022 82) cream · accent: oklch(78% 0.15 76) mustard, fills only · display: Montserrat (the owner's brand face, by request) · body: Montserrat
+ * nav: a coffee top bar, wordmark, Dashboard and Admin, the account · signature: the PC list, each PC's heartbeat and the servers it hosts · states: loading, empty, error, full on the PC and server lists; loading and empty on the admin tables
+ * axes: light/grotesk-sans/chromatic-amber · posture: warm restrained · contrast: pass · inspo: the owner's Hippie Dippie demo (palette and radius only) · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, an app shell is a top bar and tables by nature; the variety lives in the PC list, where each PC carries its servers */
+/* Hallmark · dropped the dashboard's "Spin one up" box and "Recent activity" list · both repeated the New rental button and the server list */
+/* Hallmark · dropped the footer's "What is this?", "Built on", social and HTML5 UP lines, and #copyright with them · the owner asked for one quiet line; the social links pointed at bare home pages and the template credit goes with the template */
+/* Hallmark · dropped https://html5up.net, https://pelican.dev, https://zitadel.com, https://www.postgresql.org, https://dotnet.microsoft.com, https://react.dev, https://github.com, https://www.linkedin.com, https://x.com, and the footer's second /auth/logout ("I'm done for now") · the footer above; Log out stays in the top bar */
+/* Hallmark · dropped headings "System", "Spin one up", "Recent activity" with their boxes · above; the System box now speaks only in demo mode, since the banner chip shows the mode */
+/* Hallmark · reworded headings to non-headings: the "OwnBase" wordmark is a home link, the stat titles are <dt>, server names are row labels · an app shell has one h1 per screen and heading levels step one at a time (F21) */
+/* Hallmark · kept the handlers under new names: openModal is inline on Header, onAction is shared by the PC list and the other-servers list · same calls to runAction and setIsModalOpen */
+/* Hallmark · dropped {item.href} · the footer's link lists, recorded above */
+/* Hallmark · dropped onAction={(id, action) => void runAction(id, action)}, onNewRental={openModal} · renamed, not removed: onAction={onAction} and an inline setIsModalOpen(true) make the same calls */
+/* Hallmark · reworded "Active servers", "Game templates", "Nodes online", "Paper", "Vanilla" from headings to a <dt> and row labels · one h1 per screen, heading levels step one at a time (F21) */
+/* Hallmark · dropped "What is this?", "On the shelf", "System", "Recent activity", copyright, 50.6.206.195 · the footer and the activity list, recorded above; every server row still shows its full address */
+@import url("./tokens.css");
+@import url("./base.css");
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* ------------------------------------------------------------------ *
- *  Dopetrope (HTML5 UP, CCA 3.0) design system rendered in Tailwind. *
- *  Tokens live in tailwind.config.ts; these component classes mirror  *
- *  the template's .box / .button / header.major / ul.dates vocabulary. *
- * ------------------------------------------------------------------ */
-
 @layer base {
-  html {
-    scroll-behavior: smooth;
-  }
-
   body {
-    @apply bg-ink font-sans text-bodytext;
-    font-size: 14pt;
-    line-height: 1.75em;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-body);
   }
 
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6 {
-    @apply font-bold text-ink;
+  h1, h2, h3 {
+    color: var(--color-ink);
+    font-weight: 700;
+    letter-spacing: var(--tracking-display);
   }
 
   a {
-    @apply text-accent underline;
+    color: var(--color-ink-2);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
   }
 
   a:hover {
-    text-decoration: none;
-  }
-
-  /* Dotted texture the template ships as bg02.png. */
-  .bg-texture-ink {
-    background-image: radial-gradient(
-      circle at 1px 1px,
-      rgba(255, 255, 255, 0.05) 1px,
-      transparent 1.6px
-    );
-    background-size: 14px 14px;
-  }
-
-  .bg-texture-main {
-    background-image: radial-gradient(
-      circle at 1px 1px,
-      rgba(0, 0, 0, 0.04) 1px,
-      transparent 1.6px
-    );
-    background-size: 14px 14px;
+    color: var(--color-ink);
   }
 }
 
 @layer components {
-  .site-container {
-    @apply mx-auto w-full max-w-site px-6;
+  /* --- Shell --- */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-sticky-nav);
+    background: var(--color-bar);
+    color: var(--color-bar-ink);
   }
 
-  /* --- Box (white card, flat bottom border) --- */
-  .box {
-    @apply rounded-none border-b border-hairline2 bg-surface p-7;
+  .topbar :focus-visible {
+    outline-color: var(--color-focus-on-dark);
   }
 
-  .box > header {
-    @apply mb-3;
+  .topbar-inner {
+    display: flex;
+    align-items: center;
+    gap: var(--space-lg);
+    min-height: var(--bar-height);
   }
 
-  /* --- Section headings (header.major) --- */
-  .major {
-    @apply relative mb-6 border-b border-hairline pb-2;
+  .wordmark {
+    color: var(--color-bar-ink);
+    font-size: var(--text-xl);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+    white-space: nowrap;
   }
 
-  .major h2 {
-    @apply inline-block bg-mainbg pr-3 align-bottom text-2xl;
+  .wordmark:hover {
+    color: var(--color-bar-ink);
   }
 
-  .major p {
-    @apply mt-1;
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 var(--space-sm);
+    border-radius: var(--radius-pill);
+    color: var(--color-bar-muted);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
   }
 
-  /* --- Buttons --- */
+  .nav-link:hover {
+    color: var(--color-bar-ink);
+    background: color-mix(in oklab, var(--color-bar-ink) 10%, transparent);
+  }
+
+  .nav-link[aria-current="page"] {
+    color: var(--color-bar-ink);
+    background: color-mix(in oklab, var(--color-bar-ink) 16%, transparent);
+  }
+
+  .account {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    min-width: 0;
+  }
+
+  .account-name {
+    color: var(--color-bar-ink);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  .account-email {
+    color: var(--color-bar-muted);
+    font-size: var(--text-xs);
+    line-height: 1.25;
+  }
+
+  .page {
+    padding-block: var(--space-xl) var(--space-2xl);
+  }
+
+  .page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-md) var(--space-lg);
+    margin-bottom: var(--space-xl);
+  }
+
+  .page-title {
+    font-size: var(--text-2xl);
+    line-height: 1.2;
+  }
+
+  .page-lead {
+    margin-top: var(--space-2xs);
+    color: var(--color-ink-2);
+  }
+
+  .section-title {
+    font-size: var(--text-lg);
+    line-height: 1.3;
+  }
+
+  .footer {
+    border-top: var(--rule-hair) solid var(--color-rule);
+    padding-block: var(--space-lg);
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+  }
+
+  .footer a {
+    color: var(--color-muted);
+  }
+
+  /* --- Surfaces --- */
+  .panel {
+    background: var(--color-paper-2);
+    border: var(--rule-hair) solid var(--color-rule);
+    border-radius: var(--radius-card);
+    padding: var(--space-lg);
+  }
+
+  /* The screen's one main panel: the demo's chunky ink edge and offset shadow. */
+  .panel-feature {
+    border: var(--rule-strong) solid var(--color-ink);
+    box-shadow: var(--shadow-feature);
+  }
+
+  .panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    margin-bottom: var(--space-md);
+  }
+
+  /* --- Figures --- */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--gap-columns);
+    margin: 0 0 var(--space-xl);
+  }
+
+  .stat {
+    border-left: var(--rule-strong) solid var(--color-rule-strong);
+    padding-left: var(--space-md);
+  }
+
+  .stat dt {
+    color: var(--color-ink-2);
+    font-size: var(--text-sm);
+    white-space: nowrap;
+  }
+
+  .stat dd {
+    margin: 0;
+    font-size: var(--text-2xl);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
+
+  /* --- Controls --- */
   .btn {
-    @apply inline-block cursor-pointer border-0 text-center font-bold no-underline transition-colors duration-200;
-    border-radius: 5px;
-    padding: 0.55em 1.3em;
-    font-size: 1.05em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-xs);
+    min-height: 40px;
+    padding: 0 var(--space-md);
+    border: var(--rule-strong) solid transparent;
+    border-radius: var(--radius-pill);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out),
+      color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
   }
 
-  .btn-red,
-  .btn[data-tone="red"] {
-    @apply bg-accent text-white;
-  }
-
-  .btn-red:hover,
-  .btn[data-tone="red"]:hover {
-    @apply bg-accent-hover;
-  }
-
-  .btn-red:active,
-  .btn[data-tone="red"]:active {
-    @apply bg-accent-active;
-  }
-
-  .btn-alt,
-  .btn[data-tone="alt"] {
-    @apply bg-ink text-white;
-  }
-
-  .btn-alt:hover,
-  .btn[data-tone="alt"]:hover {
-    @apply bg-ink-hover;
-  }
-
-  .btn-alt:active,
-  .btn[data-tone="alt"]:active {
-    @apply bg-ink-active;
-  }
-
-  .btn-large {
-    @apply px-6 text-lg;
-    font-size: 1.25em;
-  }
-
-  .btn-sm {
-    font-size: 0.9em;
-    padding: 0.35em 1em;
+  .btn:active:not(:disabled) {
+    transform: translateY(1px);
   }
 
   .btn:disabled {
-    @apply cursor-not-allowed opacity-40;
+    opacity: 0.55;
+    cursor: not-allowed;
   }
 
-  .btn svg {
-    @apply mr-2 opacity-40;
+  .btn-primary {
+    background: var(--color-accent);
+    border-color: var(--color-ink);
+    color: var(--color-accent-ink);
   }
 
-  /* --- Status chips --- */
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-accent-hover);
+    color: var(--color-accent-ink);
+  }
+
+  .btn-secondary {
+    background: transparent;
+    border-color: var(--color-rule-strong);
+    color: var(--color-ink);
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    background: var(--color-paper-3);
+    border-color: var(--color-ink-2);
+    color: var(--color-ink);
+  }
+
+  .btn-danger {
+    background: transparent;
+    border-color: var(--color-rule-strong);
+    color: var(--color-error);
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background: var(--color-error-tint);
+    border-color: var(--color-error);
+    color: var(--color-error);
+  }
+
+  .btn-on-dark {
+    background: transparent;
+    border-color: color-mix(in oklab, var(--color-bar-ink) 35%, transparent);
+    color: var(--color-bar-ink);
+  }
+
+  .btn-on-dark:hover {
+    background: color-mix(in oklab, var(--color-bar-ink) 12%, transparent);
+    color: var(--color-bar-ink);
+  }
+
+  .btn-sm {
+    min-height: 32px;
+    padding: 0 var(--space-sm);
+    font-size: var(--text-xs);
+  }
+
+  .btn-icon {
+    width: 32px;
+    min-height: 32px;
+    padding: 0;
+  }
+
+  /* A 44px hit target around the 32px controls. */
+  .btn-sm,
+  .btn-icon {
+    position: relative;
+  }
+
+  .btn-sm::after,
+  .btn-icon::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+  }
+
+  /* --- Status --- */
   .chip {
-    @apply inline-flex items-center gap-1.5 border px-2.5 py-0.5 text-sm font-bold no-underline;
-    border-radius: 3px;
-  }
-
-  .chip-dot {
-    @apply inline-block h-2 w-2 rounded-full;
-    background: currentColor;
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding: 0 var(--space-xs);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
   }
 
   .chip-ok {
-    @apply border-run/40 bg-run/10 text-run;
+    background: var(--color-success-tint);
+    color: var(--color-success);
   }
 
   .chip-warn {
-    @apply border-warn/40 bg-warn/10 text-warn;
+    background: var(--color-warn-tint);
+    color: var(--color-warn);
   }
 
   .chip-err {
-    @apply border-accent/40 bg-accent/10 text-accent;
+    background: var(--color-error-tint);
+    color: var(--color-error);
   }
 
   .chip-muted {
-    @apply border-ink/20 bg-ink/5 text-bodytext;
+    background: var(--color-paper-3);
+    color: var(--color-ink-2);
   }
 
-  /* --- Icon feature circles (intro cards) --- */
-  .icon-featured {
-    @apply relative mx-auto mb-4 flex h-14 w-14 items-center justify-center text-white;
-    border-radius: 50%;
+  .alert {
+    border-radius: var(--radius-control);
+    padding: var(--space-sm) var(--space-md);
+    font-size: var(--text-sm);
   }
 
-  .icon-featured.solid {
-    background-color: theme("colors.accent.DEFAULT");
+  .alert-err {
+    background: var(--color-error-tint);
+    color: var(--color-error);
   }
 
-  .icon-featured.alt {
-    background-color: theme("colors.ink.DEFAULT");
+  .alert-warn {
+    background: var(--color-warn-tint);
+    color: var(--color-warn);
   }
 
-  .icon-featured.alt2 {
-    background-color: #827a7c;
+  /* --- Lists --- */
+  .pc + .pc {
+    margin-top: var(--space-lg);
+    padding-top: var(--space-lg);
+    border-top: var(--rule-hair) solid var(--color-rule);
   }
 
-  .icon-featured::after {
-    content: "";
-    position: absolute;
-    left: -14px;
-    top: -14px;
-    width: 82px;
-    height: 82px;
-    border-radius: 50%;
-    box-shadow: 0 0 0 4px currentColor;
-    opacity: 0.12;
+  .pc-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-xs) var(--space-sm);
   }
 
-  .icon-featured svg {
-    font-size: 1.4em;
+  .pc-name {
+    font-size: var(--text-lg);
+    font-weight: 700;
   }
 
-  /* --- "ul.dates" recent-activity list --- */
-  .dates {
-    @apply m-0 list-none p-0;
+  .pc-meta {
+    margin-top: var(--space-3xs);
+    color: var(--color-ink-2);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
   }
 
-  .dates li {
-    @apply relative border-t border-hairline py-4 pl-28;
+  .server-list {
+    margin: var(--space-md) 0 0;
+    padding: 0;
+    list-style: none;
+    border: var(--rule-hair) solid var(--color-rule);
+    border-radius: var(--radius-control);
+    background: var(--color-paper);
   }
 
-  .dates li:first-child {
-    border-top: 0;
+  .server {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-xs) var(--space-md);
+    padding: var(--space-sm) var(--space-md);
   }
 
-  .dates .date {
-    @apply absolute left-0 top-4 text-right font-bold uppercase;
-    color: #5d5d5d;
+  .server + .server {
+    border-top: var(--rule-hair) solid var(--color-rule);
   }
 
-  .dates .date strong {
-    @apply block text-3xl leading-none text-ink;
+  .server-name {
+    font-weight: 700;
   }
 
-  .dates h3 {
-    @apply mb-1 text-base;
+  .server-detail {
+    color: var(--color-ink-2);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
   }
 
-  .dates h3 a {
-    @apply text-ink no-underline hover:text-accent;
+  .server-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-xs);
   }
 
-  .dates p {
-    @apply m-0 text-sm;
+  .server-error {
+    grid-column: 1 / -1;
   }
 
-  /* --- Divided link lists --- */
-  .divided {
-    @apply m-0 list-none p-0;
+  .empty {
+    color: var(--color-ink-2);
+    font-size: var(--text-sm);
   }
 
-  .divided li {
-    @apply border-t border-hairline py-2;
+  .skeleton {
+    height: 1rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-paper-3);
   }
 
-  .divided li:first-child {
-    border-top: 0;
+  /* --- Tables --- */
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+    text-align: left;
   }
 
-  .divided a {
-    @apply text-ink no-underline hover:text-accent;
+  .table th {
+    padding: var(--space-xs) var(--space-md) var(--space-xs) 0;
+    border-bottom: var(--rule-strong) solid var(--color-rule-strong);
+    color: var(--color-ink-2);
+    font-weight: 600;
+    white-space: nowrap;
   }
 
-  /* --- Social brand icon buttons --- */
-  .social {
-    @apply m-0 flex list-none gap-3;
+  .table td {
+    padding: var(--space-sm) var(--space-md) var(--space-sm) 0;
+    border-bottom: var(--rule-hair) solid var(--color-rule);
+    vertical-align: middle;
+    font-variant-numeric: tabular-nums;
   }
 
-  .social a {
-    @apply flex h-11 w-11 items-center justify-center text-lg no-underline;
-    border-radius: 50%;
-    background: #888;
-    color: #fff;
+  .table tr:last-child td {
+    border-bottom: 0;
   }
 
-  .social a:hover {
-    filter: brightness(1.12);
-  }
-
-  /* --- Flat form fields --- */
+  /* --- Forms --- */
   .field {
-    @apply mb-4;
+    margin-bottom: var(--space-md);
   }
 
   .field label {
-    @apply mb-1 block text-sm font-bold text-ink;
+    display: block;
+    margin-bottom: var(--space-2xs);
+    color: var(--color-ink);
+    font-size: var(--text-sm);
+    font-weight: 600;
   }
 
-  .field input,
+  .field input:not([type="checkbox"]),
   .field select,
   .field textarea {
-    @apply w-full border border-hairline bg-surface px-3 py-2 text-bodytext outline-none;
-  }
-
-  .field input:focus,
-  .field select:focus,
-  .field textarea:focus {
-    @apply border-accent;
-  }
-
-  .field .hint {
-    @apply mt-1 block text-xs text-bodytext;
-  }
-
-  /* --- Header taper (recreates the template's bg01.png edge) --- */
-  .header-taper::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 100%;
     width: 100%;
+    min-height: 40px;
+    padding: var(--space-xs) var(--space-sm);
+    border: var(--rule-hair) solid var(--color-rule-strong);
+    border-radius: var(--radius-control);
+    background: var(--color-paper-2);
+    color: var(--color-ink);
+    font-size: var(--text-md);
+  }
+
+  .field input:focus-visible,
+  .field select:focus-visible,
+  .field textarea:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -1px;
+  }
+
+  .field input:disabled,
+  .field select:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .hint {
+    display: block;
+    min-height: 1lh;
+    margin-top: var(--space-2xs);
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+  }
+
+  .check {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    min-height: 32px;
+    font-size: var(--text-sm);
+  }
+
+  .check input {
+    width: 18px;
     height: 18px;
-    background: linear-gradient(
-      to bottom,
-      rgba(37, 33, 34, 0.9),
-      rgba(37, 33, 34, 0)
-    );
-    pointer-events: none;
+    accent-color: var(--color-ink);
+  }
+
+  /* --- Dialog --- */
+  .scrim {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-modal);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    overflow-y: auto;
+    padding: var(--space-2xl) var(--space-md);
+    background: var(--color-scrim);
+  }
+
+  @media (max-width: 40rem) {
+    .topbar-inner {
+      flex-wrap: wrap;
+      gap: 0 var(--space-sm);
+    }
+
+    .topbar nav {
+      order: 3;
+      width: 100%;
+      padding-bottom: var(--space-xs);
+    }
+
+    .table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .table tr {
+      display: block;
+      padding-block: var(--space-sm);
+      border-bottom: var(--rule-hair) solid var(--color-rule);
+    }
+
+    .table td {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding: var(--space-2xs) 0;
+      border-bottom: 0;
+      text-align: right;
+    }
+
+    .table td::before {
+      content: attr(data-label);
+      color: var(--color-ink-2);
+      font-weight: 600;
+      text-align: left;
+    }
+
+    .account-id {
+      display: none;
+    }
+
+    .stats {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-sm);
+    }
+
+    .server {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .server-actions {
+      justify-content: flex-start;
+    }
   }
 }

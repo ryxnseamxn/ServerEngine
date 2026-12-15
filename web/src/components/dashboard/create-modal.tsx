@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faDragon, faXmark } from "@fortawesome/free-solid-svg-icons";
+import { faXmark } from "@fortawesome/free-solid-svg-icons";
 import { Node, Template } from "../../lib/framing";
 
 export function CreateModal({
@@ -52,30 +52,16 @@ export function CreateModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink/70 p-6 pt-16"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Create a new rental"
-      onClick={onClose}
-    >
-      <div className="box w-full max-w-lg text-left" onClick={(e) => e.stopPropagation()}>
-        <header className="flex items-center justify-between">
-          <h3 className="text-2xl">
-            <FontAwesomeIcon icon={faDragon} className="mr-2 text-accent" />
-            Create a rental
-          </h3>
-          <button type="button" onClick={onClose} className="btn btn-alt btn-sm" aria-label="Close">
+    <div className="scrim" role="dialog" aria-modal="true" aria-labelledby="create-title" onClick={onClose}>
+      <div className="panel panel-feature w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
+        <header className="panel-head">
+          <h2 id="create-title" className="section-title">Create a rental</h2>
+          <button type="button" onClick={onClose} className="btn btn-secondary btn-icon" aria-label="Close">
             <FontAwesomeIcon icon={faXmark} />
           </button>
         </header>
 
-        {error ? (
-          <div className="chip chip-err mb-4">
-            <span className="chip-dot" />
-            {error}
-          </div>
-        ) : null}
+        {error ? <p className="alert alert-err mb-4" role="alert">{error}</p> : null}
 
         <div className="field">
           <label htmlFor="rental-template">Template</label>
@@ -88,7 +74,7 @@ export function CreateModal({
             {templates?.length === 0 ? <option value="">No active templates</option> : null}
             {templates?.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.name} ({t.game} · {t.memoryMB / 1024}GB RAM · {t.diskMB / 1024}GB)
+                {t.name} ({t.game}, {t.memoryMB / 1024} GB RAM, {t.diskMB / 1024} GB disk)
               </option>
             ))}
           </select>
@@ -110,7 +96,7 @@ export function CreateModal({
             {nodes?.length === 0 ? <option value="">No nodes</option> : null}
             {nodes?.map((n) => (
               <option key={n.id} value={n.id} disabled={!n.isOnline}>
-                {n.name} {n.pool ? `(${n.pool})` : ""} · {n.isOnline ? n.state : "offline"}
+                {n.name}{n.pool ? ` (${n.pool})` : ""}, {n.isOnline ? n.state : "offline"}
               </option>
             ))}
           </select>
@@ -118,7 +104,7 @@ export function CreateModal({
         </div>
 
         {selectedTemplate?.requiresEula ? (
-          <label className="flex items-center gap-2">
+          <label className="check">
             <input
               type="checkbox"
               checked={isEulaAccepted}
@@ -126,7 +112,7 @@ export function CreateModal({
             />
             <span>
               I accept the{" "}
-              <a href="https://www.minecraft.net/eula" target="_blank" rel="noreferrer" className="underline">
+              <a href="https://www.minecraft.net/eula" target="_blank" rel="noreferrer">
                 Minecraft EULA
               </a>
             </span>
@@ -134,16 +120,15 @@ export function CreateModal({
         ) : null}
 
         <footer className="mt-6 flex justify-end gap-3">
-          <button type="button" className="btn btn-alt" onClick={onClose}>
+          <button type="button" className="btn btn-secondary" onClick={onClose}>
             Cancel
           </button>
           <button
             type="button"
-            className="btn btn-red"
+            className="btn btn-primary"
             disabled={isSubmitting || !selectedTemplate || !selectedNode || isEulaMissing}
             onClick={() => void submit()}
           >
-            <FontAwesomeIcon icon={faDragon} />
             {isSubmitting ? "Creating…" : "Provision"}
           </button>
         </footer>

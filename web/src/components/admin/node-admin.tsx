@@ -6,14 +6,14 @@ import { StatusChip } from "../common/status-chip";
 import { NodeForm } from "./node-form";
 
 const COLUMNS: Column<Node>[] = [
-  { header: "Name", cell: (n) => <strong className="text-ink">{n.name}</strong> },
+  { header: "Name", cell: (n) => <strong>{n.name}</strong> },
   {
     header: "Pelican node",
     cell: (n) => (n.pelicanNodeId === null ? <StatusChip tone="err" label="Not linked" /> : `#${n.pelicanNodeId}`),
   },
   { header: "Pool", cell: (n) => n.pool },
   { header: "State", cell: (n) => n.state },
-  { header: "Capacity", cell: (n) => `${n.memoryMB} MB · ${n.diskMB} MB disk · ${n.cpuPercent}% CPU` },
+  { header: "Capacity", cell: (n) => `${n.memoryMB} MB, ${n.diskMB} MB disk, ${n.cpuPercent}% CPU` },
 ];
 
 export function NodeAdmin() {

@@ -1,75 +1,11 @@
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faGithub, faLinkedin, faXTwitter } from "@fortawesome/free-brands-svg-icons";
-
-const BUILT_ON = [
-  { href: "https://pelican.dev", label: "Pelican panel & wings" },
-  { href: "https://zitadel.com", label: "Zitadel (OIDC)" },
-  { href: "https://www.postgresql.org", label: "PostgreSQL" },
-  { href: "https://dotnet.microsoft.com", label: "ASP.NET Core" },
-  { href: "https://react.dev", label: "React" },
-];
-
-const SOCIAL = [
-  { href: "https://github.com", label: "GitHub", icon: faGithub },
-  { href: "https://www.linkedin.com", label: "LinkedIn", icon: faLinkedin },
-  { href: "https://x.com", label: "X / Twitter", icon: faXTwitter },
-];
-
 export function Footer() {
   return (
-    <footer id="footer" className="bg-texture-ink bg-ink text-fainttext">
-      <div className="site-container grid gap-10 py-14 md:grid-cols-3">
-        <section>
-          <header className="mb-4">
-            <h2 className="text-white">What is this?</h2>
-          </header>
-          <p className="mb-4 text-sm">
-            OwnBase runs Minecraft and other game servers on your own PC, with
-            no port forwarding: players connect through our relay, and your
-            server gets its own address.
-          </p>
-          <a href="/auth/logout" className="btn btn-red btn-sm">
-            I&apos;m done for now
-          </a>
-        </section>
-
-        <section>
-          <header className="mb-4">
-            <h2 className="text-white">Built on</h2>
-          </header>
-          <ul className="divided">
-            {BUILT_ON.map((item) => (
-              <li key={item.href}>
-                <a href={item.href} target="_blank" rel="noreferrer" className="!text-fainttext hover:!text-white">
-                  {item.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section>
-          <header className="mb-4">
-            <h2 className="text-white">On the shelf</h2>
-          </header>
-          <ul className="social">
-            {SOCIAL.map((item) => (
-              <li key={item.href}>
-                <a href={item.href} target="_blank" rel="noreferrer" aria-label={item.label}>
-                  <FontAwesomeIcon icon={item.icon} />
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
-
-      <div id="copyright" className="border-t border-white/10 py-6 text-center text-sm">
-        <div className="site-container">
-          &copy; 2026 OwnBase. All rights reserved. &nbsp;|&nbsp; Design:{" "}
-          <a href="https://html5up.net">HTML5 UP</a>
-          &nbsp;·&nbsp; icons: <a href="https://fontawesome.com">Font Awesome</a>
-        </div>
+    <footer id="footer" className="footer">
+      <div className="container flex flex-wrap justify-between gap-x-6 gap-y-2">
+        <span>&copy; 2026 OwnBase by ryxnseamxn</span>
+        <span>
+          Icons by <a href="https://fontawesome.com">Font Awesome</a>
+        </span>
       </div>
     </footer>
   );

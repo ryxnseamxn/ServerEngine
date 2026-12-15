@@ -1,0 +1,31 @@
+:root {
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.125rem; --text-xl: 1.266rem; --text-2xl: 1.602rem; --text-3xl: 2.027rem;
+  --text-display-s: 1.266rem; --text-display: 1.602rem; --text-section: 1.125rem; --text-title: 1rem; --text-lead: 1rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+  --container: 1200px; --gutter: 32px; --gap-columns: 24px; --section-gap-s: 40px; --section-gap: 56px; --section-gap-l: 72px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+
+  /* Grounds: the Hippie Dippie cream and paper, warm and quiet. */
+  --color-paper: oklch(95.5% 0.022 82); --color-paper-2: oklch(98.8% 0.011 85); --color-paper-3: oklch(92% 0.028 80);
+  /* Ink: coffee browns. */
+  --color-ink: oklch(24% 0.035 55); --color-ink-2: oklch(40% 0.055 52); --color-muted: oklch(46% 0.045 55);
+  --color-rule: oklch(85% 0.03 72); --color-rule-strong: oklch(58% 0.045 62);
+  /* The one accent: mustard, only ever a fill with ink on it. */
+  --color-accent: oklch(78% 0.15 76); --color-accent-hover: oklch(73% 0.15 72); --color-accent-ink: var(--color-ink);
+  --color-focus: oklch(52% 0.16 42); --color-focus-on-dark: oklch(82% 0.14 78);
+  /* States: olive for good, burnt orange for errors, amber-brown for warnings. */
+  --color-success: oklch(44% 0.09 122); --color-success-tint: oklch(91% 0.05 120);
+  --color-error: oklch(48% 0.16 36); --color-error-tint: oklch(92% 0.04 40);
+  --color-warn: oklch(45% 0.09 70); --color-warn-tint: oklch(91% 0.06 82);
+  /* The top bar: the demo's dark coffee band. */
+  --color-bar: oklch(29% 0.045 55); --color-bar-ink: oklch(95.5% 0.022 82); --color-bar-muted: oklch(80% 0.03 75);
+  --color-scrim: oklch(24% 0.035 55 / 0.55);
+
+  --font-display: "Montserrat", ui-sans-serif, system-ui, sans-serif; --font-body: "Montserrat", ui-sans-serif, system-ui, sans-serif; --font-outlier: var(--font-body);
+  --radius-card: 14px; --radius-control: 10px; --radius-pill: 999px; --rule-hair: 1px; --rule-strong: 1.5px;
+  --shadow-card: none; --shadow-feature: 4px 4px 0 var(--color-ink);
+  --tracking-display: -0.01em;
+  --bar-height: 64px;
+}

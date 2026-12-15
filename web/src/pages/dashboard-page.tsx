@@ -6,9 +6,7 @@ import { CreateModal } from "../components/dashboard/create-modal";
 import { MyPcsBox } from "../components/dashboard/my-pcs-box";
 import { Footer } from "../components/layout/footer";
 import { Header } from "../components/layout/header";
-import { RecentActivity } from "../components/dashboard/recent-activity";
 import { ServerList } from "../components/dashboard/server-list";
-import { SpinUpBox } from "../components/dashboard/spin-up-box";
 import { StatsRow } from "../components/dashboard/stats-row";
 import { SystemBox } from "../components/dashboard/system-box";
 
@@ -22,38 +20,36 @@ export function DashboardPage({ profile }: { profile: Profile }) {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const activeTemplates = templates?.filter((t) => t.isActive) ?? null;
-  const openModal = () => setIsModalOpen(true);
+  const pcIds = new Set(nodes?.filter((n) => n.isPaired).map((n) => n.id) ?? []);
+  const onAction = (id: number, action: Parameters<typeof runAction>[1]) => void runAction(id, action);
 
   return (
     <>
-      <Header profile={profile} system={system} activePage="dashboard" onNewRental={openModal} />
+      <Header profile={profile} system={system} activePage="dashboard" onNewRental={() => setIsModalOpen(true)} />
 
-      <main id="main" className="bg-texture-main bg-mainbg">
-        <div className="site-container py-10">
-          <StatsRow
-            activeCount={rentals.filter((r) => r.status === "Running").length}
-            templateCount={activeTemplates?.length ?? 0}
-            nodeCount={nodes?.length ?? 0}
+      <main id="main" className="container page">
+        <SystemBox system={system} />
+        <StatsRow
+          activeCount={rentals.filter((r) => r.status === "Running").length}
+          templateCount={activeTemplates?.length ?? 0}
+          nodeCount={nodes?.filter((n) => n.isOnline).length ?? 0}
+        />
+
+        <ServerList
+          rentals={rentals.filter((r) => !pcIds.has(r.node.id))}
+          hasAnyServers={rentals.length > 0}
+          busyIds={busyIds}
+          notice={notice}
+          onAction={onAction}
+        >
+          <MyPcsBox
+            nodes={nodes}
+            rentals={rentals}
+            busyIds={busyIds}
+            onAction={onAction}
+            onUnpaired={(id) => setUnpairedIds((ids) => [...ids, id])}
           />
-
-          <div className="mt-12 grid gap-10 md:grid-cols-12">
-            <aside className="space-y-10 md:col-span-4">
-              <SystemBox system={system} />
-              <MyPcsBox nodes={nodes} onUnpaired={(id) => setUnpairedIds((ids) => [...ids, id])} />
-              <SpinUpBox onNewRental={openModal} />
-              <RecentActivity rentals={rentals.slice(0, 5)} />
-            </aside>
-
-            <div className="md:col-span-8">
-              <ServerList
-                rentals={rentals}
-                busyIds={busyIds}
-                notice={notice}
-                onAction={(id, action) => void runAction(id, action)}
-              />
-            </div>
-          </div>
-        </div>
+        </ServerList>
       </main>
 
       <Footer />

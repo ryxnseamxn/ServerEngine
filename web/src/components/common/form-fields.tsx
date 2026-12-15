@@ -38,9 +38,9 @@ export function CheckboxField({
   onChange: (checked: boolean) => void;
 }) {
   return (
-    <div className="field flex items-center gap-2">
-      <input id={id} type="checkbox" className="!w-auto" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <label htmlFor={id} className="!mb-0">{label}</label>
+    <div className="check mb-2">
+      <input id={id} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <label htmlFor={id}>{label}</label>
     </div>
   );
 }

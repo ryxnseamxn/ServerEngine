@@ -1,5 +1,3 @@
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faDragon, faRightFromBracket } from "@fortawesome/free-solid-svg-icons";
 import { Profile, SystemStatus } from "../../lib/framing";
 import { StatusChip } from "../common/status-chip";
 
@@ -15,63 +13,59 @@ export function Header({
   onNewRental?: () => void;
 }) {
   return (
-    <section id="header" className="header-taper relative bg-texture-ink bg-ink pt-7">
-      <div className="site-container">
-        <div className="flex items-start justify-between gap-6">
-          <h1 className="text-3xl">
-            <a href="/" className="font-bold text-white no-underline">
-              OwnBase
+    <>
+      <header id="header" className="topbar">
+        <div className="container topbar-inner">
+          <a href="/" className="wordmark" aria-label="OwnBase home">
+            OwnBase
+          </a>
+          <nav id="nav" aria-label="Main">
+            <ul className="flex list-none gap-1 p-0">
+              <li>
+                <NavLink href="/" isActive={activePage === "dashboard"}>Dashboard</NavLink>
+              </li>
+              {profile.isAdmin ? (
+                <li>
+                  <NavLink href="/admin" isActive={activePage === "admin"}>Admin</NavLink>
+                </li>
+              ) : null}
+            </ul>
+          </nav>
+          <div className="account">
+            <div className="account-id min-w-0 text-right">
+              <div className="account-name truncate">{profile.name}</div>
+              <div className="account-email truncate">{profile.email}</div>
+            </div>
+            <a href="/auth/logout" className="btn btn-on-dark btn-sm">
+              Log out
             </a>
-          </h1>
-          <div className="text-right">
-            <div className="font-bold text-white">{profile.name}</div>
-            <div className="text-sm text-white/50">{profile.email}</div>
           </div>
         </div>
+      </header>
 
-        <section id="banner" className="pb-10 pt-10 text-center">
-          <h2 className="text-4xl text-white">Game servers on demand.</h2>
-          <p className="mt-2 text-xl text-white/60">
-            Provision a real Pelican server in seconds, then control its lifecycle.
-          </p>
-          <div className="mt-5">
-            <BannerModeChip system={system} />
+      <section id="banner" className="container pt-10">
+        <div className="page-head !mb-0">
+          <div>
+            <h1 className="page-title">Game servers on demand.</h1>
+            <p className="page-lead">Provision a real Pelican server in seconds, then control its lifecycle.</p>
           </div>
-        </section>
-
-        <nav id="nav" className="flex items-center justify-between border-t border-white/10 py-3">
-          <ul className="flex list-none gap-6">
-            <li>
-              <NavLink href="/" isActive={activePage === "dashboard"}>Dashboard</NavLink>
-            </li>
-            {profile.isAdmin ? (
-              <li>
-                <NavLink href="/admin" isActive={activePage === "admin"}>Admin</NavLink>
-              </li>
+          <div className="flex flex-wrap items-center gap-3">
+            <BannerModeChip system={system} />
+            {onNewRental ? (
+              <button type="button" onClick={onNewRental} className="btn btn-primary">
+                New rental
+              </button>
             ) : null}
-            <li>
-              <a href="/auth/logout" className="text-white/70 no-underline hover:text-white">
-                <FontAwesomeIcon icon={faRightFromBracket} className="mr-1" />
-                Log out
-              </a>
-            </li>
-          </ul>
-          {onNewRental ? (
-            <button type="button" onClick={onNewRental} className="btn btn-red btn-sm">
-              <FontAwesomeIcon icon={faDragon} />
-              New Rental
-            </button>
-          ) : null}
-        </nav>
-      </div>
-    </section>
+          </div>
+        </div>
+      </section>
+    </>
   );
 }
 
 function NavLink({ href, isActive, children }: { href: string; isActive: boolean; children: string }) {
-  const tone = isActive ? "font-bold text-accent" : "text-white/70 hover:text-white";
   return (
-    <a href={href} className={`${tone} no-underline`}>
+    <a href={href} className="nav-link" aria-current={isActive ? "page" : undefined}>
       {children}
     </a>
   );

@@ -6,10 +6,10 @@ import { StatusChip } from "../common/status-chip";
 import { TemplateForm } from "./template-form";
 
 const COLUMNS: Column<Template>[] = [
-  { header: "Name", cell: (t) => <strong className="text-ink">{t.name}</strong> },
+  { header: "Name", cell: (t) => <strong>{t.name}</strong> },
   { header: "Game", cell: (t) => t.game },
   { header: "Egg", cell: (t) => `#${t.pelicanEggId}` },
-  { header: "Resources", cell: (t) => `${t.memoryMB} MB · ${t.diskMB} MB disk · ${t.cpuPercent}% CPU` },
+  { header: "Resources", cell: (t) => `${t.memoryMB} MB, ${t.diskMB} MB disk, ${t.cpuPercent}% CPU` },
   {
     header: "Status",
     cell: (t) => (t.isActive ? <StatusChip tone="ok" label="Active" /> : <StatusChip tone="muted" label="Inactive" />),

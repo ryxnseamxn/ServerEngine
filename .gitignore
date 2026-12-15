@@ -69,3 +69,7 @@ provisionerApi/wwwroot/
 # Railway IaC tooling
 .railway/node_modules/
 node/image/out/
+
+# Hallmark design runs: screenshots and records; the run log stays
+web/.hallmark/*
+!web/.hallmark/log.json

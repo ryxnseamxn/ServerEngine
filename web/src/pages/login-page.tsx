@@ -1,6 +1,3 @@
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faRocket } from "@fortawesome/free-solid-svg-icons";
-
 export function LoginPage() {
   const params = new URLSearchParams(window.location.search);
   const authError = params.get("authError");
@@ -8,32 +5,21 @@ export function LoginPage() {
   const returnUrl = encodeURIComponent(window.location.pathname + window.location.search);
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-6">
-      <section className="box w-full max-w-md text-center">
-        <header>
-          <h2 className="text-3xl">OwnBase</h2>
-          <p>Game servers on your own PC.</p>
-        </header>
+    <main className="flex min-h-screen items-center justify-center px-4 py-12">
+      <section className="panel panel-feature w-full max-w-md" aria-labelledby="login-title">
+        <h1 id="login-title" className="page-title">OwnBase</h1>
+        <p className="page-lead">Game servers on your own PC.</p>
 
-        {authError ? (
-          <div className="chip chip-err mx-auto mb-5 max-w-fit">
-            <span className="chip-dot" />
-            Sign-in failed: {authError}
-          </div>
-        ) : null}
+        {authError ? <p className="alert alert-err mt-5" role="alert">Sign-in failed: {authError}</p> : null}
 
-        <p className="text-bodytext">
-          Sign in to spin up game servers, watch them provision, and control
-          their lifecycle.
+        <p className="mt-5">
+          Sign in to spin up game servers, watch them provision, and control their lifecycle.
         </p>
 
-        <footer className="mt-6 flex justify-center gap-4">
-          <a href={`/auth/login?returnUrl=${returnUrl}`} className="btn btn-red btn-large">
-            <FontAwesomeIcon icon={faRocket} />
-            Sign in
-          </a>
-        </footer>
+        <a href={`/auth/login?returnUrl=${returnUrl}`} className="btn btn-primary mt-6 w-full">
+          Sign in
+        </a>
       </section>
-    </div>
+    </main>
   );
 }

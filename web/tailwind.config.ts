@@ -1,43 +1,21 @@
 import type { Config } from "tailwindcss";
 
-/**
- * Dopetrope (HTML5 UP, CCA 3.0) design tokens, lifted from the template's
- * assets/sass/main.scss so the app keeps the flat/minimal magazine look.
- */
+/** Layout utilities only; colours and faces come from src/tokens.css so every value has one home. */
 const config: Config = {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
       colors: {
-        ink: {
-          DEFAULT: "#252122",
-          hover: "#353132",
-          active: "#151112",
-        },
-        bodytext: "#5d5d5d",
-        surface: "#ffffff",
-        mainbg: "#f7f7f7",
-        hairline: "#dddddd",
-        hairline2: "#cccccc",
-        fainttext: "#858484",
-        accent: {
-          DEFAULT: "#d52349",
-          hover: "#e53359",
-          active: "#c51349",
-        },
-        run: "#3f8f43",
-        warn: "#b58900",
+        ink: { DEFAULT: "var(--color-ink)", 2: "var(--color-ink-2)" },
+        muted: "var(--color-muted)",
+        paper: { DEFAULT: "var(--color-paper)", 2: "var(--color-paper-2)", 3: "var(--color-paper-3)" },
+        rule: "var(--color-rule)",
       },
       fontFamily: {
-        sans: [
-          '"Source Sans Pro"',
-          "Helvetica",
-          "Arial",
-          "sans-serif",
-        ],
+        sans: "var(--font-body)",
       },
       maxWidth: {
-        site: "70rem",
+        site: "var(--container)",
       },
     },
   },

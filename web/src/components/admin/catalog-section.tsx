@@ -37,17 +37,17 @@ export function CatalogSection<T extends { id: number }>({
   };
 
   return (
-    <section className="mb-12">
-      <header className="major flex items-end justify-between">
-        <h2>{title}</h2>
-        <button type="button" className="btn btn-red btn-sm mb-1" onClick={() => setEditing({ kind: "create" })}>
+    <section className="panel mb-8">
+      <header className="panel-head">
+        <h2 className="section-title">{title}</h2>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditing({ kind: "create" })}>
           <FontAwesomeIcon icon={faPlus} /> Add
         </button>
       </header>
 
       {editing.kind !== "closed" ? (
-        <div className="box mb-6">
-          <h3 className="mb-4">{editing.kind === "create" ? `New ${title.toLowerCase()}` : `Edit ${labelOf(editing.item)}`}</h3>
+        <div className="mb-6 rounded-[var(--radius-control)] border border-rule bg-paper p-5">
+          <h3 className="section-title mb-4">{editing.kind === "create" ? `New ${title.toLowerCase()}` : `Edit ${labelOf(editing.item)}`}</h3>
           {/* key remounts the form so its draft resets when switching items */}
           <div key={editing.kind === "edit" ? editing.item.id : "new"}>
             {renderEditor(editing.kind === "edit" ? editing.item : null, close)}
@@ -55,14 +55,9 @@ export function CatalogSection<T extends { id: number }>({
         </div>
       ) : null}
 
-      {notice ? (
-        <div className="chip chip-err mb-4">
-          <span className="chip-dot" />
-          {notice}
-        </div>
-      ) : null}
+      {notice ? <p className="alert alert-err mb-4" role="alert">{notice}</p> : null}
 
-      <div className="box overflow-x-auto">
+      <div className="overflow-x-auto">
         <CatalogTable
           items={items}
           columns={columns}
@@ -85,27 +80,27 @@ function CatalogTable<T extends { id: number }>({
   onEdit: (item: T) => void;
   onDelete: (item: T) => void;
 }) {
-  if (items === null) return <p className="text-sm">Loading…</p>;
-  if (items.length === 0) return <p className="text-sm">None yet.</p>;
+  if (items === null) return <p className="empty">Loading…</p>;
+  if (items.length === 0) return <p className="empty">None yet.</p>;
 
   return (
-    <table className="w-full text-left text-sm">
+    <table className="table">
       <thead>
-        <tr className="border-b border-hairline text-ink">
-          {columns.map((c) => <th key={c.header} className="py-2 pr-4">{c.header}</th>)}
-          <th className="py-2" />
+        <tr>
+          {columns.map((c) => <th key={c.header} scope="col">{c.header}</th>)}
+          <th scope="col"><span className="visually-hidden">Actions</span></th>
         </tr>
       </thead>
       <tbody>
         {items.map((item) => (
-          <tr key={item.id} className="border-b border-hairline last:border-0">
-            {columns.map((c) => <td key={c.header} className="py-2 pr-4 align-top">{c.cell(item)}</td>)}
-            <td className="whitespace-nowrap py-2 text-right">
-              <button type="button" className="btn btn-alt btn-sm mr-2" onClick={() => onEdit(item)} aria-label="Edit">
-                <FontAwesomeIcon icon={faPen} className="!mr-0" />
+          <tr key={item.id}>
+            {columns.map((c) => <td key={c.header} data-label={c.header}>{c.cell(item)}</td>)}
+            <td className="whitespace-nowrap text-right" data-label="Actions">
+              <button type="button" className="btn btn-secondary btn-icon mr-2" onClick={() => onEdit(item)} aria-label="Edit">
+                <FontAwesomeIcon icon={faPen} />
               </button>
-              <button type="button" className="btn btn-red btn-sm" onClick={() => onDelete(item)} aria-label="Delete">
-                <FontAwesomeIcon icon={faTrashCan} className="!mr-0" />
+              <button type="button" className="btn btn-danger btn-icon" onClick={() => onDelete(item)} aria-label="Delete">
+                <FontAwesomeIcon icon={faTrashCan} />
               </button>
             </td>
           </tr>

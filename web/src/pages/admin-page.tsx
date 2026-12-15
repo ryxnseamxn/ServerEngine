@@ -11,11 +11,9 @@ export function AdminPage({ profile }: { profile: Profile }) {
   return (
     <>
       <Header profile={profile} system={system} activePage="admin" />
-      <main id="main" className="bg-texture-main bg-mainbg">
-        <div className="site-container py-10">
-          <TemplateAdmin />
-          <NodeAdmin />
-        </div>
+      <main id="main" className="container page">
+        <TemplateAdmin />
+        <NodeAdmin />
       </main>
       <Footer />
     </>

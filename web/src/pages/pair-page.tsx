@@ -22,15 +22,15 @@ export function PairPage() {
   }, [code]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-6">
-      <section className="box w-full max-w-lg">
-        <header>
-          <h2 className="text-3xl">Add this PC</h2>
-          <p>Code {code || "missing"}</p>
+    <main className="flex min-h-screen items-center justify-center px-4 py-12">
+      <section className="panel panel-feature w-full max-w-xl" aria-labelledby="pair-title">
+        <header className="mb-5">
+          <h1 id="pair-title" className="page-title">Add this PC</h1>
+          <p className="page-lead tabular-nums">Code {code || "missing"}</p>
         </header>
         <PairBody load={load} approved={approved} onApproved={() => setApproved(true)} />
       </section>
-    </div>
+    </main>
   );
 }
 

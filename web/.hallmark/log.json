@@ -1,0 +1,24 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "custom",
+  "axes": "light/grotesk-sans/chromatic-amber",
+  "nav": "coffee top bar",
+  "footer": "one line",
+  "signature": "the PC list with heartbeat and hosted servers",
+  "sections": [
+   "banner",
+   "stats",
+   "PCs with servers",
+   "other servers"
+  ],
+  "imagery": "none",
+  "photos": [],
+  "waived": [],
+  "prompt": "OwnBase app screens: rent game servers on your own PC",
+  "date": "2026-12-15"
+ }
+]

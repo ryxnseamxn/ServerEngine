@@ -27,16 +27,11 @@ export function EditorActions({
 
   return (
     <footer className="mt-2 flex flex-wrap items-center justify-end gap-3">
-      {error ? (
-        <span className="chip chip-err mr-auto">
-          <span className="chip-dot" />
-          {error}
-        </span>
-      ) : null}
-      <button type="button" className="btn btn-alt" onClick={onCancel}>
+      {error ? <p className="alert alert-err mr-auto" role="alert">{error}</p> : null}
+      <button type="button" className="btn btn-secondary" onClick={onCancel}>
         Cancel
       </button>
-      <button type="button" className="btn btn-red" disabled={isSaving} onClick={() => void save()}>
+      <button type="button" className="btn btn-primary" disabled={isSaving} onClick={() => void save()}>
         {isSaving ? "Saving…" : submitLabel}
       </button>
     </footer>
